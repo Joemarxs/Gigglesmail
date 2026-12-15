@@ -1,6 +1,6 @@
 import { chargeNote, shownPrice } from '../lib/api';
 import { HeartButton } from '../components/HeartButton';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2 } from 'lucide-react';
 import { PhoneFrame } from '../components/PhoneFrame';
 import { NightPage, Paper } from '../components/Night';
@@ -11,9 +11,12 @@ import { getTemplate } from '../templates/registry';
 
 export default function DesignDetailPage() {
   const { key = '' } = useParams();
+  const location = useLocation();
   const { templates } = useTemplates();
   const info = templates?.find((t) => t.key === key);
   const def = getTemplate(key);
+  const from = (location.state as { back?: string } | null)?.back;
+  const backTo = from && from.startsWith('/designs') ? from : info?.category ? `/designs?category=${info.category}` : '/designs';
   useSeo({
     title: info ? `${info.name} digital card` : 'Design',
     description: info ? `${info.name}: ${info.tagline}. ${info.description}`.replace(/\s+/g, ' ').slice(0, 300) : undefined,
@@ -46,8 +49,9 @@ export default function DesignDetailPage() {
     <NightPage>
       <div aria-hidden className="absolute -left-20 top-10 w-[70vmin] h-[70vmin] rounded-full blur-[100px] opacity-30" style={{ backgroundColor: info.accent }} />
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10">
-        <Link to="/designs" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
-          <ArrowLeft className="w-4 h-4" /> All designs
+        {/* back to the list the visitor came from (for example Christmas cards); otherwise to this card's own category */}
+        <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
+          <ArrowLeft className="w-4 h-4" /> All cards
         </Link>
         <div className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-10 md:gap-12 lg:gap-20 mt-6 md:mt-8 items-start">
           <PhoneFrame src={`/demo/${key}?chrome=0`} title={`${info.name} sample`} tapToTry className="order-2 md:order-1 w-full max-w-[310px] md:max-w-[320px] mx-auto" />

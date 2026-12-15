@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Heart, Search, Shuffle } from 'lucide-react';
 import { useFavorites } from '../lib/favorites';
 import { Wobble } from '../templates/shared/Wobble';
@@ -16,6 +16,7 @@ const PAGE = 24;
 
 export default function DesignsPage() {
   const nav = useNavigate();
+  const loc = useLocation();
   const { templates, error } = useTemplates();
   const categories = useCategories();
   const [params, setParams] = useSearchParams();
@@ -60,7 +61,7 @@ export default function DesignsPage() {
     ] : undefined,
   });
 
-  const surprise = () => { const pool = shown.length ? shown : templates || []; if (pool.length) nav(`/designs/${pool[Math.floor(Math.random() * pool.length)].key}`); };
+  const surprise = () => { const pool = shown.length ? shown : templates || []; if (pool.length) nav(`/designs/${pool[Math.floor(Math.random() * pool.length)].key}`, { state: { back: `${loc.pathname}${loc.search}` } }); };
 
   return (
     <NightPage>
