@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Loader2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, RotateCcw, X } from 'lucide-react';
 import { api, ApiError, chargeNote, shownPrice } from '../lib/api';
 import { useDocumentTitle } from '../lib/hooks';
 import type { Card, Checkout, MusicTrack } from '../lib/types';
@@ -23,7 +23,7 @@ export default function EditorPage() {
   const [card, setCard] = useState<Draft | null>(null);
   const [tracks, setTracks] = useState<MusicTrack[]>([]);
   const [tab, setTab] = useState<Tab>('words');
-  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
+  const [previewOpen, setPreviewOpen] = useState(false); // phones only: the preview is a full-screen sheet
   const [save, setSave] = useState<SaveState>('saved');
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
@@ -180,18 +180,8 @@ export default function EditorPage() {
         </span>
       </div>
 
-      {/* mobile switch between editing and previewing */}
-      <div className="lg:hidden mt-4 grid grid-cols-2 rounded-md border border-airmail-line bg-white p-1 text-sm font-semibold" role="tablist">
-        {(['edit', 'preview'] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={mobileView === v} onClick={() => setMobileView(v)}
-            className={`h-9 rounded ${mobileView === v ? 'bg-ink text-white' : 'text-ink-soft'}`}>
-            {v === 'edit' ? 'Edit' : 'Preview'}
-          </button>
-        ))}
-      </div>
-
       <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-8 mt-6">
-        <div className={mobileView === 'preview' ? 'hidden lg:block' : ''}>
+        <div>
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4 rounded-lg border border-airmail-line bg-white p-5">
               <Field label="Card name" htmlFor="card-title" help="Only you see this, in My cards.">
@@ -227,13 +217,23 @@ export default function EditorPage() {
           </div>
         </div>
 
-        <aside className={`${mobileView === 'edit' ? 'hidden lg:block' : ''}`}>
+        <aside>
           <div className="lg:sticky lg:top-24 space-y-5">
-            <div className="relative">
+            {/* Phones: edits, then this button, then the pay card. Desktop: the preview sits in the side column. */}
+            <button type="button" onClick={() => setPreviewOpen(true)}
+              className="lg:hidden w-full h-12 rounded-md border-2 border-dashed border-airmail-line bg-white/70 font-semibold text-ink hover:bg-white">
+              Preview your card
+            </button>
+            <div className={previewOpen ? 'fixed inset-0 z-[60] overflow-y-auto bg-[#0b1020] px-4 py-5 lg:static lg:z-auto lg:overflow-visible lg:bg-transparent lg:p-0' : 'hidden lg:block'}
+              role={previewOpen ? 'dialog' : undefined} aria-modal={previewOpen || undefined} aria-label="Card preview">
+              <button type="button" onClick={() => setPreviewOpen(false)}
+                className="lg:hidden mb-4 inline-flex items-center gap-1.5 rounded-md bg-white px-4 h-11 text-sm font-semibold text-ink">
+                <X className="w-4 h-4" /> Back to editing
+              </button>
               <PhoneFrame ref={iframe} src="/preview-frame" title="Live preview of your card" className="max-w-[300px] mx-auto"
                 onLoad={() => { ready.current = false; }} />
               <button type="button" onClick={() => setNonce((n) => n + 1)}
-                className="mt-3 mx-auto flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
+                className="mt-3 mx-auto flex items-center gap-1.5 text-sm font-semibold text-white/80 lg:text-ink-soft hover:text-white lg:hover:text-ink">
                 <RotateCcw className="w-4 h-4" /> Replay from the envelope
               </button>
             </div>

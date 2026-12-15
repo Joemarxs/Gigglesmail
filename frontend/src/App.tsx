@@ -8,6 +8,9 @@ import { Spinner } from './components/ui';
 import HomePage from './pages/HomePage';
 import DesignsPage from './pages/DesignsPage';
 import DesignDetailPage from './pages/DesignDetailPage';
+// The card editor is part of the main bundle on purpose: no separate file to go missing after a deploy
+import NewCardPage from './pages/NewCardPage';
+import EditorPage from './pages/EditorPage';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages';
 
 // Heavier pages load on demand so the home page stays quick on mobile data
@@ -16,8 +19,6 @@ const PublicCardPage = lazy(() => import('./pages/PublicCardPage'));
 const DemoCardPage = lazy(() => import('./pages/DemoCardPage'));
 const PreviewFramePage = lazy(() => import('./pages/PreviewFramePage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
-const NewCardPage = lazy(() => import('./pages/NewCardPage'));
-const EditorPage = lazy(() => import('./pages/EditorPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
 const PayReturnPage = lazy(() => import('./pages/PayReturnPage'));
 const CustomDesignPage = lazy(() => import('./pages/CustomDesignPage'));
