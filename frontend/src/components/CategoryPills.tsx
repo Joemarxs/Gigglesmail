@@ -22,15 +22,15 @@ function colourFor(key: string, index: number) {
 export function CategoryPills({ options, value, onChange }: { options: { key: string; label: string }[]; value: string; onChange: (key: string) => void }) {
   return (
     <nav aria-label="Categories" className="relative max-w-6xl mx-auto px-4 sm:px-6">
-      <ul className="flex gap-2 sm:gap-3 list-none p-0 m-0 overflow-x-auto sm:overflow-visible sm:flex-wrap sm:justify-center py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="flex flex-wrap justify-center gap-x-2 gap-y-2 sm:gap-3 list-none p-0 m-0 py-1">
         {options.map((o, i) => {
           const on = o.key === value;
           const c = colourFor(o.key, i);
           return (
-            <li key={o.key} className="shrink-0">
+            <li key={o.key}>
               <button type="button" aria-pressed={on} onClick={() => onChange(o.key)}
                 style={{ background: c.bg, color: c.text }}
-                className={`h-10 px-5 rounded-full text-[15px] font-bold tracking-wide transition-all outline-none focus-visible:ring-2 focus-visible:ring-white ${on ? 'ring-[3px] ring-white scale-105 shadow-[0_6px_16px_rgba(0,0,0,.45)]' : ''}`}>
+                className={`h-9 sm:h-10 px-3.5 sm:px-5 rounded-full text-[14px] sm:text-[15px] font-bold tracking-wide transition-all outline-none focus-visible:ring-2 focus-visible:ring-white ${on ? 'ring-[3px] ring-white scale-105 shadow-[0_6px_16px_rgba(0,0,0,.45)]' : ''}`}>
                 {o.label}
               </button>
             </li>
