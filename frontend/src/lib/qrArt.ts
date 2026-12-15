@@ -1,4 +1,4 @@
-import qrcode from 'qrcode-generator';
+import qrcode from './qrcodeVendor';
 
 /** The two looks a card's QR code can have. */
 export type QrShape = 'heart' | 'square';
