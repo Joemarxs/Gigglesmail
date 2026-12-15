@@ -206,7 +206,7 @@ export function CardAudioProvider({ musicUrl, youtube, volume: startVolume = 60,
     <CardAudioContext.Provider value={api}>
       {children}
       {started && youtube && (
-        // YouTube asks for a visible player, so it shows inside the music panel and sits off-screen otherwise.
+        // The player is never shown: it sits off-screen and only supplies the sound.
         <iframe
           ref={ytRef}
           title="Music"
@@ -217,7 +217,7 @@ export function CardAudioProvider({ musicUrl, youtube, volume: startVolume = 60,
           onLoad={() => { window.setTimeout(() => applyVolume(), 600); window.setTimeout(() => applyVolume(), 1800); }}
           src={`https://www.youtube-nocookie.com/embed/${youtube.id}?autoplay=1&playsinline=1&loop=1&playlist=${youtube.id}&controls=0&rel=0&modestbranding=1&enablejsapi=1${youtube.start ? `&start=${youtube.start}` : ''}`}
           className="fixed z-[70] rounded-xl overflow-hidden border border-white/40 shadow-xl"
-          style={panelOpen ? { right: 16, bottom: 16 } : { left: -400, top: 0, opacity: 0, pointerEvents: 'none' }}
+          style={{ left: -400, top: 0, opacity: 0, pointerEvents: 'none' }}
         />
       )}
     </CardAudioContext.Provider>
