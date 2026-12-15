@@ -6,7 +6,7 @@ from django.test import TestCase
 
 from cards.apps import seed_if_empty
 from cards.models import MusicTrack
-from wallet.models import TokenPackage
+from cards.models import CardTemplate
 
 
 def seed(**kw):
@@ -16,16 +16,11 @@ def seed(**kw):
 class SeedSafetyTests(TestCase):
     """Running migrate on every deploy must not undo what the admin changed, and must never fail the deploy."""
 
-    def test_brand_new_database_gets_all_starter_bundles(self):
+    def test_a_price_you_set_is_not_overwritten_by_a_deploy(self):
         seed(missing_only=True)
-        self.assertEqual(TokenPackage.objects.count(), 3)
-
-    def test_renamed_or_deleted_bundles_do_not_come_back(self):
+        CardTemplate.objects.filter(key="golden-hour").update(price_kes=777)
         seed(missing_only=True)
-        TokenPackage.objects.filter(name="Starter").delete()
-        TokenPackage.objects.filter(name="Party pack").update(name="Big pack")
-        seed(missing_only=True)
-        self.assertEqual(sorted(TokenPackage.objects.values_list("name", flat=True)), ["Big pack", "Sweet spot"])
+        self.assertEqual(CardTemplate.objects.get(key="golden-hour").price_kes, 777)
 
     def test_deleted_starter_track_does_not_come_back(self):
         seed(missing_only=True)

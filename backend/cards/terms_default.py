@@ -16,14 +16,14 @@ Giggles Mail lets you make digital cards that open like real envelopes, add phot
 
 - You must give a real email address and keep your password private. You are responsible for what happens on your account.
 - You must be old enough to enter a contract where you live, or have a parent or guardian's permission.
-- You can change your password or delete your account at any time from your Account page. Deleting your account permanently removes your cards, uploads and tokens.
+- You can change your password or delete your account at any time from your Account page. Deleting your account permanently removes your cards and uploads.
 
-## 3. Tokens and payments
+## 3. Payments
 
-- Cards, voice notes and extra music cost tokens. You buy tokens in bundles. The price and the number of tokens in each bundle are shown before you pay.
-- Tokens expire 30 days after you get them. Unused tokens are removed when they expire, and tokens have no cash value.
+- Each card design has a price, shown before you pay. You pay once, when you send a card, and that includes any voice note and music you add. There are no subscriptions. Your first card may be free.
+- A card stays online for the length you choose when you send it (the options and any extra cost are shown at checkout). You can edit and re-send it as often as you like during that time. After that its link stops working unless you renew it.
 - Payments are handled by Paystack. We never see or store your full card details. Payments are charged in Kenyan shillings (KES). If you are shown a price in US dollars, that is the approximate amount, and your bank converts the KES charge.
-- Because tokens are delivered straight away, bundles are not refundable once the tokens are in your account, except where the law says otherwise or when a payment went wrong on our side. If something went wrong, contact us at {{support_email}} with your payment reference.
+- Because a card goes online as soon as it is paid for, payments are not refundable, except where the law says otherwise or when a payment went wrong on our side. If something went wrong, contact us at {{support_email}} with your payment reference.
 
 ## 4. What you put in your cards
 

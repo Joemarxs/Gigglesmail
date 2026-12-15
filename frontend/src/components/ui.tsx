@@ -66,12 +66,3 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
     </div>
   );
 }
-
-export function TokenChip({ value, className = '' }: { value: number; className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-white text-ink border border-airmail-line pl-1 pr-3 py-0.5 text-sm font-semibold ${className}`}>
-      <span className="grid place-items-center w-6 h-6 rounded-full bg-seal text-ink text-[11px] font-bold" aria-hidden>T</span>
-      {value} {value === 1 ? 'token' : 'tokens'}
-    </span>
-  );
-}

@@ -43,7 +43,7 @@ export default function DesignsPage() {
       (!needle || `${t.name} ${t.tagline} ${t.category_name}`.toLowerCase().includes(needle)));
     const by = {
       new: (a: typeof list[0], b: typeof list[0]) => Number(b.is_new) - Number(a.is_new),
-      cheap: (a: typeof list[0], b: typeof list[0]) => a.token_cost - b.token_cost,
+      cheap: (a: typeof list[0], b: typeof list[0]) => a.price - b.price,
       az: (a: typeof list[0], b: typeof list[0]) => a.name.localeCompare(b.name),
     }[sort];
     return [...list].sort(by);

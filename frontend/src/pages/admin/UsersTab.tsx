@@ -5,15 +5,14 @@ import { Heading, adminInput, panel } from './shared';
 
 interface Row {
   id: number; email: string; display_name: string; phone: string; is_staff: boolean; is_active: boolean;
-  date_joined: string; last_login: string | null; last_seen: string | null; online: boolean; tokens: number;
+  date_joined: string; last_login: string | null; last_seen: string | null; online: boolean; cards: number; paid: number;
 }
 interface Detail extends Row {
-  expiring: { tokens: number; expires_at: string }[];
-  transactions: { id: number; kind: string; amount: number; balance_after: number; description: string; created_at: string }[];
+  payments: { id: number; label: string; amount: number; currency: string; status: string; created_at: string }[];
 }
-interface ListResponse { count: number; results: Row[]; next_offset: number | null; stats: { total: number; online: number; with_tokens: number; suspended: number } }
+interface ListResponse { count: number; results: Row[]; next_offset: number | null; stats: { total: number; online: number; paying: number; suspended: number } }
 
-const FILTERS = [['all', 'Everyone'], ['online', 'Online now'], ['tokens', 'Has tokens'], ['notokens', 'No tokens'], ['suspended', 'Suspended'], ['staff', 'Staff']] as const;
+const FILTERS = [['all', 'Everyone'], ['online', 'Online now'], ['paying', 'Has paid'], ['notpaying', 'Never paid'], ['suspended', 'Suspended'], ['staff', 'Staff']] as const;
 type Filter = (typeof FILTERS)[number][0];
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -38,23 +37,10 @@ function Stat({ label, value }: { label: string; value: number | string }) {
 
 function UserPanel({ id, onChanged, onDeleted }: { id: number; onChanged: (d: Detail) => void; onDeleted: (id: number) => void }) {
   const [d, setD] = useState<Detail | null>(null);
-  const [amount, setAmount] = useState('');
-  const [busy, setBusy] = useState<'add' | 'remove' | 'clear' | 'suspend' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'suspend' | 'delete' | null>(null);
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => { api<Detail>(`/admin/users/${id}/`).then(setD).catch((e) => setMsg({ tone: 'error', text: e.message })); }, [id]);
-  const tokenAction = async (action: 'add' | 'remove' | 'clear') => {
-    if (!d) return;
-    const n = Number(amount);
-    if (action !== 'clear' && !(Number.isInteger(n) && n >= 1)) { setMsg({ tone: 'error', text: 'Enter a whole number of tokens, 1 or more.' }); return; }
-    if (action === 'clear' && !window.confirm(`Clear all ${d.tokens} of ${d.display_name || d.email}'s tokens?`)) return;
-    setBusy(action); setMsg(null);
-    try {
-      const res = await api<Detail>(`/admin/users/${id}/tokens/`, { method: 'POST', body: { action, amount: n } });
-      setD(res); onChanged(res); setAmount('');
-      setMsg({ tone: 'success', text: action === 'add' ? `Gave ${n} token${n === 1 ? '' : 's'}.` : action === 'remove' ? `Took back ${n} token${n === 1 ? '' : 's'}.` : 'Tokens cleared.' });
-    } catch (e) { setMsg({ tone: 'error', text: (e as Error).message }); } finally { setBusy(null); }
-  };
   const toggleSuspend = async () => {
     if (!d) return;
     const suspend = d.is_active;
@@ -68,28 +54,20 @@ function UserPanel({ id, onChanged, onDeleted }: { id: number; onChanged: (d: De
   };
   const removeUser = async () => {
     if (!d) return;
-    const typed = window.prompt(`This deletes ${d.email} for good: their cards, uploads and tokens. Payment records are kept.\n\nType their email to confirm.`);
+    const typed = window.prompt(`This deletes ${d.email} for good: their cards and uploads. Payment records are kept.\n\nType their email to confirm.`);
     if (typed === null) return;
     if (typed.trim().toLowerCase() !== d.email.toLowerCase()) { setMsg({ tone: 'error', text: "That email didn't match, so nothing was deleted." }); return; }
     setBusy('delete'); setMsg(null);
     try { await api(`/admin/users/${id}/`, { method: 'DELETE' }); onDeleted(id); }
     catch (e) { setMsg({ tone: 'error', text: (e as Error).message }); setBusy(null); }
   };
-  const lab = 'block text-xs text-white/60 mb-1';
 
   if (!d) return <div className="px-4 pb-4 text-sm text-white/50">{msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : 'Loading…'}</div>;
   return (
     <div className="px-4 pb-5 pt-1 grid gap-6 lg:grid-cols-2 border-t border-white/10">
       <div className="pt-4">
-        <h3 className="text-sm font-semibold mb-3">Tokens</h3>
-        <p className="text-sm text-white/70 mb-4"><strong className="text-white text-base tabular-nums">{d.tokens}</strong> token{d.tokens === 1 ? '' : 's'} in their wallet. Tokens you give expire after 30 days like any others.</p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label><span className={lab}>How many</span>
-            <input type="number" min={1} className={`${adminInput} w-28`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 5" /></label>
-          <Button size="sm" onClick={() => tokenAction('add')} busy={busy === 'add'} disabled={!amount || busy !== null}>Give tokens</Button>
-          <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10 !border !border-white/25" onClick={() => tokenAction('remove')} busy={busy === 'remove'} disabled={!amount || busy !== null}>Take back</Button>
-          <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10 !border !border-white/25" onClick={() => tokenAction('clear')} busy={busy === 'clear'} disabled={d.tokens === 0 || busy !== null}>Clear all</Button>
-        </div>
+        <h3 className="text-sm font-semibold mb-3">Activity</h3>
+        <p className="text-sm text-white/70 mb-4"><strong className="text-white text-base tabular-nums">{d.cards}</strong> card{d.cards === 1 ? '' : 's'} made, <strong className="text-white text-base tabular-nums">{d.paid}</strong> payment{d.paid === 1 ? '' : 's'} completed.</p>
         <div className="mt-5 pt-4 border-t border-white/10">
           <h3 className="text-sm font-semibold mb-3">Account</h3>
           {!d.is_active && <p className="text-sm text-[#F4C77E] mb-3">This account is suspended. They can't log in.</p>}
@@ -97,28 +75,18 @@ function UserPanel({ id, onChanged, onDeleted }: { id: number; onChanged: (d: De
             <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10 !border !border-white/25" onClick={toggleSuspend} busy={busy === 'suspend'} disabled={busy !== null}>{d.is_active ? 'Suspend account' : 'Reactivate account'}</Button>
             <Button size="sm" variant="ghost" className="!text-[#ff8a80] hover:!bg-white/10 !border !border-[#ff8a80]/50" onClick={removeUser} busy={busy === 'delete'} disabled={busy !== null}>Delete permanently</Button>
           </div>
-          <p className="text-xs text-white/45 mt-2">Suspending keeps everything and can be undone. Deleting removes their cards, uploads and tokens for good.</p>
+          <p className="text-xs text-white/45 mt-2">Suspending keeps everything and can be undone. Deleting removes their cards and uploads for good.</p>
         </div>
         {msg && <div className="mt-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
       </div>
       <div className="pt-4 space-y-5">
         <div>
-          <h3 className="text-sm font-semibold mb-2">Tokens running out</h3>
-          {d.expiring.length === 0 ? <p className="text-sm text-white/50">None waiting to expire.</p> : (
+          <h3 className="text-sm font-semibold mb-2">Recent payments</h3>
+          {d.payments.length === 0 ? <p className="text-sm text-white/50">No payments yet.</p> : (
             <ul className="space-y-1.5 list-none p-0 text-sm">
-              {d.expiring.map((x, i) => (
-                <li key={i} className="flex justify-between gap-3"><span>{x.tokens} token{x.tokens === 1 ? '' : 's'}</span><span className="text-white/60">expire {day(x.expires_at)}</span></li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold mb-2">Recent tokens</h3>
-          {d.transactions.length === 0 ? <p className="text-sm text-white/50">No token activity.</p> : (
-            <ul className="space-y-1.5 list-none p-0 text-sm">
-              {d.transactions.map((t) => (
-                <li key={t.id} className="flex justify-between gap-3"><span className="truncate text-white/80">{t.description}</span>
-                  <span className={`tabular-nums shrink-0 ${t.amount < 0 ? 'text-white/50' : 'text-[#F4C77E]'}`}>{t.amount > 0 ? '+' : ''}{t.amount}</span></li>
+              {d.payments.map((p) => (
+                <li key={p.id} className="flex justify-between gap-3"><span className="truncate text-white/80">{p.label} <span className="text-white/45">{day(p.created_at)}</span></span>
+                  <span className={`tabular-nums shrink-0 ${p.status === 'success' ? 'text-[#F4C77E]' : 'text-white/40'}`}>{p.currency} {p.amount.toLocaleString()}{p.status === 'success' ? '' : ` (${p.status})`}</span></li>
               ))}
             </ul>
           )}
@@ -166,16 +134,16 @@ export function UsersTab() {
     try { const r = await api<ListResponse>(query(next)); extra.current = true; setRows((cur) => [...(cur || []), ...r.results]); setNext(r.next_offset); }
     catch (e) { setError((e as Error).message); } finally { setLoadingMore(false); }
   };
-  const changed = (d: Detail) => { setRows((cur) => cur?.map((r) => (r.id === d.id ? { ...r, tokens: d.tokens, is_active: d.is_active } : r)) ?? cur); void load(true); };
+  const changed = (d: Detail) => { setRows((cur) => cur?.map((r) => (r.id === d.id ? { ...r, cards: d.cards, paid: d.paid, is_active: d.is_active } : r)) ?? cur); void load(true); };
 
   const deleted = (id: number) => { setRows((cur) => cur?.filter((r) => r.id !== id) ?? cur); setCount((n) => Math.max(0, n - 1)); setOpen(null); void load(true); };
 
   return (
     <div>
-      <Heading note="Everyone who has an account. Open a person to give or take back tokens, suspend them or delete them.">Users</Heading>
+      <Heading note="Everyone who has an account. Open a person to see their payments, suspend them or delete them.">Users</Heading>
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-          <Stat label="People signed up" value={stats.total} /><Stat label="Online now" value={stats.online} /><Stat label="Have tokens" value={stats.with_tokens} /><Stat label="Suspended" value={stats.suspended} />
+          <Stat label="People signed up" value={stats.total} /><Stat label="Online now" value={stats.online} /><Stat label="Have paid" value={stats.paying} /><Stat label="Suspended" value={stats.suspended} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3 mb-4">
@@ -200,7 +168,7 @@ export function UsersTab() {
                 <span className="block font-medium truncate">{u.display_name || u.email}{!u.is_active && <span className="ml-2 text-[11px] align-middle rounded-full border border-[#ff8a80]/70 text-[#ff8a80] px-2 py-0.5">suspended</span>}{u.is_staff && <span className="ml-2 text-[11px] align-middle rounded-full border border-[#F4C77E]/60 text-[#F4C77E] px-2 py-0.5">staff</span>}</span>
                 <span className="block text-xs text-white/50 truncate">{u.display_name ? `${u.email} · ` : ''}{u.online ? 'online now' : `seen ${ago(u.last_seen)}`}</span>
               </span>
-              <span className={`text-sm tabular-nums ${u.tokens ? 'text-[#F4C77E]' : 'text-white/40'}`}>{u.tokens} token{u.tokens === 1 ? '' : 's'}</span>
+              <span className={`text-sm tabular-nums ${u.paid ? 'text-[#F4C77E]' : 'text-white/40'}`}>{u.cards} card{u.cards === 1 ? '' : 's'}{u.paid ? `, ${u.paid} paid` : ''}</span>
             </button>
             {open === u.id && <UserPanel id={u.id} onChanged={changed} onDeleted={deleted} />}
           </li>

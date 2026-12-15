@@ -10,7 +10,6 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from wallet.models import TokenPackage
 
 from django.utils.text import slugify
 
@@ -32,7 +31,7 @@ class AdminTemplateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CardTemplate
-        fields = ("key", "name", "category", "extra_categories", "token_cost", "is_active", "is_new", "sort_order",
+        fields = ("key", "name", "category", "extra_categories", "price_kes", "price_usd", "is_active", "is_new", "sort_order",
                   "audio_enabled", "default_track", "default_track_title", "default_music_youtube", "default_music_icon", "card_count")
         read_only_fields = ("key", "name")
 
@@ -68,7 +67,8 @@ class TemplateSyncItem(serializers.Serializer):
     tagline = serializers.CharField(max_length=140)
     description = serializers.CharField(allow_blank=True, required=False, default="")
     category = serializers.CharField(max_length=40, allow_blank=True, required=False, default="")
-    token_cost = serializers.IntegerField(min_value=1, max_value=100)
+    token_cost = serializers.IntegerField(min_value=0, max_value=100, required=False, default=0)   # old packs; only used to pick a starting price
+    price = serializers.IntegerField(min_value=0, max_value=1000000, required=False)
     accent = serializers.RegexField(r"^#[0-9a-fA-F]{6}$")
     paper = serializers.RegexField(r"^#[0-9a-fA-F]{6}$")
     sort_order = serializers.IntegerField(min_value=0, max_value=10000, default=50)
@@ -81,60 +81,11 @@ class AdminTrackSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MusicTrack
-        fields = ("id", "title", "artist", "mood", "token_cost", "is_active", "sort_order", "license_note", "url")
+        fields = ("id", "title", "artist", "mood", "is_active", "sort_order", "license_note", "url")
 
     def get_url(self, obj):
         request = self.context.get("request")
         return request.build_absolute_uri(obj.file.url) if request and obj.file else None
-
-
-class AdminBundleSerializer(serializers.ModelSerializer):
-    sold = serializers.IntegerField(read_only=True)
-
-    class Meta:
-        model = TokenPackage
-        fields = ("id", "name", "tagline", "tokens", "price", "price_usd", "currency", "is_featured", "is_active",
-                  "sort_order", "sold")
-
-    def validate(self, attrs):
-        if attrs.get("price") is not None and attrs["price"] <= 0:
-            raise serializers.ValidationError({"price": "A bundle needs a price above zero."})
-        if attrs.get("tokens") is not None and attrs["tokens"] <= 0:
-            raise serializers.ValidationError({"tokens": "A bundle needs at least one token."})
-        return attrs
-
-
-class AdminDurationSerializer(serializers.ModelSerializer):
-    label = serializers.CharField(read_only=True)
-    card_count = serializers.IntegerField(read_only=True)
-
-    class Meta:
-        model = CardDuration
-        fields = ("id", "days", "token_cost", "is_active", "label", "card_count")
-        extra_kwargs = {"days": {"validators": []}}
-
-    def validate_days(self, value):
-        if not 1 <= value <= 3650:
-            raise serializers.ValidationError("Use a number of days between 1 and 3650.")
-        clash = CardDuration.objects.filter(days=value)
-        if self.instance:
-            clash = clash.exclude(pk=self.instance.pk)
-        if clash.exists():
-            raise serializers.ValidationError("You already have a length of exactly that many days.")
-        return value
-
-
-class AdminDurationList(generics.ListCreateAPIView):
-    permission_classes = STAFF
-    serializer_class = AdminDurationSerializer
-    pagination_class = None
-    queryset = CardDuration.objects.annotate(card_count=Count("cards"))
-
-
-class AdminDurationDetail(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = STAFF
-    serializer_class = AdminDurationSerializer
-    queryset = CardDuration.objects.annotate(card_count=Count("cards"))
 
 
 class AdminTemplateList(generics.ListAPIView):
@@ -180,37 +131,13 @@ class AdminTrackDetail(generics.RetrieveUpdateAPIView):
     queryset = MusicTrack.objects.all()
 
 
-class AdminBundleList(generics.ListCreateAPIView):
-    permission_classes = STAFF
-    serializer_class = AdminBundleSerializer
-    pagination_class = None
-
-    def get_queryset(self):
-        return TokenPackage.objects.annotate(sold=Count("payments", filter=Q(payments__status="success")))
-
-
-class AdminBundleDetail(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = STAFF
-    serializer_class = AdminBundleSerializer
-
-    def get_queryset(self):
-        return TokenPackage.objects.annotate(sold=Count("payments", filter=Q(payments__status="success")))
-
-    def destroy(self, request, *args, **kwargs):
-        bundle = self.get_object()
-        if bundle.payments.exists():
-            return Response({"detail": "People have bought this bundle. Switch it off instead of deleting it."},
-                            status=status.HTTP_409_CONFLICT)
-        bundle.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
 class AdminSiteView(APIView):
     """Site-wide details the admin sets: for now the support email shown in the footer."""
     permission_classes = STAFF
 
     def _data(self, s):
         return {"support_email": s.support_email, "sample_card_key": sample_key(s), "usd_kes_rate": str(s.usd_kes_rate),
+                "card_lifetime_days": s.card_lifetime_days, "free_cards_per_account": s.free_cards_per_account,
                 "sample_options": list(CardTemplate.objects.filter(is_active=True).order_by("sort_order", "name").values("key", "name"))}
 
     def get(self, request):
@@ -227,6 +154,15 @@ class AdminSiteView(APIView):
                 return Response({"usd_kes_rate": "Enter how many KES make one US dollar, for example 129."},
                                 status=status.HTTP_400_BAD_REQUEST)
             s.usd_kes_rate = rate
+        for field, top in (("card_lifetime_days", 3650), ("free_cards_per_account", 100)):
+            if field in request.data:
+                try:
+                    value = int(request.data[field])
+                except (TypeError, ValueError):
+                    return Response({field: "Enter a whole number."}, status=status.HTTP_400_BAD_REQUEST)
+                if not 0 <= value <= top:
+                    return Response({field: f"Enter a number from 0 to {top}."}, status=status.HTTP_400_BAD_REQUEST)
+                setattr(s, field, value)
         if "sample_card_key" in request.data:
             key = str(request.data["sample_card_key"] or "").strip()
             if key and not CardTemplate.objects.filter(key=key, is_active=True).exists():
@@ -278,32 +214,6 @@ class AdminPrivacyView(_AdminLegalPageView):
     field, default = "privacy", DEFAULT_PRIVACY
 
 
-class AdminPricesView(APIView):
-    """The two add-on prices that apply to every card."""
-    permission_classes = STAFF
-
-    def _data(self):
-        s = SiteSettings.get()
-        return {"voice_note_cost": s.voice_note_cost, "custom_music_cost": s.custom_music_cost}
-
-    def get(self, request):
-        return Response(self._data())
-
-    def patch(self, request):
-        s = SiteSettings.get()
-        for field in ("voice_note_cost", "custom_music_cost"):
-            if field in request.data:
-                try:
-                    value = int(request.data[field])
-                except (TypeError, ValueError):
-                    return Response({field: "Enter a whole number."}, status=status.HTTP_400_BAD_REQUEST)
-                if value < 0 or value > 1000:
-                    return Response({field: "Choose a number from 0 to 1000."}, status=status.HTTP_400_BAD_REQUEST)
-                setattr(s, field, value)
-        s.save()
-        return Response(self._data())
-
-
 class AdminTemplateSync(APIView):
     """Adds cards that exist in the website code but not in the catalogue yet.
     It only ever creates: names, prices and visibility you edited are never overwritten."""
@@ -322,6 +232,9 @@ class AdminTemplateSync(APIView):
                 continue
             data = dict(ser.validated_data)
             key = data.pop("key")
+            tokens = data.pop("token_cost", 0)
+            price = data.pop("price", None)
+            data["price_kes"] = price if price is not None else (tokens * 50 or 150)   # a starting price; you set the real one in the Cards tab
             if not Category.objects.filter(slug=data.get("category", "")).exists():
                 data["category"] = ""      # the admin hasn't made that category: the card waits under All until they pick one
             _, made = CardTemplate.objects.get_or_create(key=key, defaults=data)
@@ -447,3 +360,66 @@ class AdminCategoryOrder(APIView):
         for n, c in enumerate([known[i] for i in ids if i in known] + rest):
             Category.objects.filter(pk=c.pk).update(sort_order=(n + 1) * 10)
         return Response(AdminCategorySerializer(_counted(), many=True).data)
+
+
+class AdminDurationSerializer(serializers.ModelSerializer):
+    label = serializers.CharField(read_only=True)
+    card_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = CardDuration
+        fields = ("id", "days", "label", "price_kes", "is_default", "is_active", "card_count")
+
+    def validate_days(self, v):
+        if not 1 <= v <= 3650:
+            raise serializers.ValidationError("Use between 1 day and 10 years (3650 days).")
+        return v
+
+
+def _durations():
+    return CardDuration.objects.annotate(card_count=Count("cards"))
+
+
+def _one_default(chosen):
+    """Only one length is pre-selected."""
+    if chosen.is_default:
+        CardDuration.objects.exclude(pk=chosen.pk).update(is_default=False)
+
+
+class AdminDurationList(APIView):
+    """How long a card can stay open, and what each length adds to the price."""
+    permission_classes = STAFF
+
+    def get(self, request):
+        return Response(AdminDurationSerializer(_durations(), many=True).data)
+
+    def post(self, request):
+        ser = AdminDurationSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        if CardDuration.objects.filter(days=ser.validated_data["days"]).exists():
+            return Response({"detail": "That length already exists."}, status=status.HTTP_400_BAD_REQUEST)
+        d = ser.save()
+        if not CardDuration.objects.exclude(pk=d.pk).filter(is_default=True).exists():
+            d.is_default = True
+            d.save(update_fields=["is_default"])
+        _one_default(d)
+        return Response(AdminDurationSerializer(_durations().get(pk=d.pk)).data, status=status.HTTP_201_CREATED)
+
+
+class AdminDurationDetail(APIView):
+    permission_classes = STAFF
+
+    def patch(self, request, pk):
+        d = generics.get_object_or_404(CardDuration, pk=pk)
+        ser = AdminDurationSerializer(d, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        if "days" in ser.validated_data and CardDuration.objects.exclude(pk=pk).filter(days=ser.validated_data["days"]).exists():
+            return Response({"detail": "That length already exists."}, status=status.HTTP_400_BAD_REQUEST)
+        d = ser.save()
+        _one_default(d)
+        return Response(AdminDurationSerializer(_durations().get(pk=d.pk)).data)
+
+    def delete(self, request, pk):
+        d = generics.get_object_or_404(CardDuration, pk=pk)
+        d.delete()          # cards keep the date they were given
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -1,3 +1,4 @@
+import { chargeNote, shownPrice } from '../lib/api';
 import { HeartButton } from '../components/HeartButton';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2 } from 'lucide-react';
@@ -55,9 +56,10 @@ export default function DesignDetailPage() {
             <p className="font-hand text-3xl text-[#F4C77E] mt-3 leading-tight">{info.tagline}</p>
             <p className="text-white/75 mt-6 leading-relaxed text-lg">{info.description}</p>
             <Paper className="mt-8 px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-4" tilt={-0.8}>
-              <div className="flex items-center gap-3">
-                <img src="/landing/token.webp" alt="" className="w-14 h-14 object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,.35)]" />
-                <div><p className="text-sm text-ink-faint">Costs to send</p><p className="font-display text-2xl font-bold leading-tight">{info.token_cost} tokens</p></div>
+              <div>
+                <p className="text-sm text-ink-faint">Price to send</p>
+                <p className="font-display text-3xl font-bold leading-tight">{shownPrice(info)}</p>
+                <p className="text-xs text-ink-faint mt-0.5">{chargeNote(info) ? `${chargeNote(info)}. ` : ''}Pay once, when you send it. Voice note and music included.</p>
               </div>
               <div className="min-w-[10rem] flex-1"><p className="text-sm text-ink-faint">Opens by</p><p className="font-semibold leading-snug">{def.opensWith}</p></div>
             </Paper>

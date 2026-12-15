@@ -4,7 +4,6 @@ import { useDocumentTitle } from '../lib/hooks';
 import { AudioTab } from './admin/AudioTab';
 import { CardsTab } from './admin/CardsTab';
 import { CategoriesTab } from './admin/CategoriesTab';
-import { BundlesTab } from './admin/BundlesTab';
 import { DurationsTab } from './admin/DurationsTab';
 import { RequestsTab } from './admin/RequestsTab';
 import { EmailsTab } from './admin/EmailsTab';
@@ -12,7 +11,7 @@ import { SettingsTab } from './admin/SettingsTab';
 import { PrivacyTab, TermsTab } from './admin/TermsTab';
 import { UsersTab } from './admin/UsersTab';
 
-const TABS = [['cards', 'Cards'], ['categories', 'Categories'], ['audio', 'Audio'], ['bundles', 'Bundles'], ['durations', 'Durations'], ['users', 'Users'], ['requests', 'Requests'], ['emails', 'Emails'], ['terms', 'Terms'], ['privacy', 'Privacy'], ['settings', 'Settings']] as const;
+const TABS = [['cards', 'Cards'], ['categories', 'Categories'], ['audio', 'Audio'], ['durations', 'Durations'], ['users', 'Users'], ['requests', 'Requests'], ['emails', 'Emails'], ['terms', 'Terms'], ['privacy', 'Privacy'], ['settings', 'Settings']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function AdminPage() {
@@ -31,7 +30,6 @@ export default function AdminPage() {
         {tab === 'cards' && <CardsTab />}
         {tab === 'categories' && <CategoriesTab />}
         {tab === 'audio' && <AudioTab />}
-        {tab === 'bundles' && <BundlesTab />}
         {tab === 'durations' && <DurationsTab />}
         {tab === 'users' && <UsersTab />}
         {tab === 'requests' && <RequestsTab />}

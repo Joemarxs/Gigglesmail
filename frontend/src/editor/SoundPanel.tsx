@@ -17,8 +17,6 @@ interface SoundPanelProps {
   musicYoutube: string;
   musicVolume: number;
   musicIcon: string;
-  addonCosts: { voice_note: number; custom_music: number };
-  paidItems: string[];
   onChange: (patch: Partial<{
     music_track: number | null; custom_music: number | null; custom_music_url: string | null;
     voice_note: number | null; voice_url: string | null; voice_delay_seconds: number;
@@ -30,13 +28,8 @@ const MOOD: Record<string, string> = {
   romantic: 'Romantic', birthday: 'Birthday', upbeat: 'Upbeat', calm: 'Calm', playful: 'Playful', gospel: 'Gospel', wedding: 'Wedding', christmas: 'Christmas',
 };
 
-function CostTag({ tokens, paid }: { tokens: number; paid: boolean }) {
-  if (tokens <= 0) return null;
-  return <span className="text-xs font-semibold text-ink-faint">{paid ? 'paid' : `+${tokens} token${tokens > 1 ? 's' : ''}`}</span>;
-}
-
 export function SoundPanel(props: SoundPanelProps) {
-  const { tracks, musicTrack, customMusic, customMusicUrl, voiceUrl, voiceDelay, musicMode, musicYoutube, musicVolume, musicIcon, addonCosts, paidItems, onChange } = props;
+  const { tracks, musicTrack, customMusic, customMusicUrl, voiceUrl, voiceDelay, musicMode, musicYoutube, musicVolume, musicIcon, onChange } = props;
   const [playing, setPlaying] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +110,6 @@ export function SoundPanel(props: SoundPanelProps) {
                     <span className="block text-sm font-medium truncate">{t.title}</span>
                     <span className="block text-xs text-ink-faint">{MOOD[t.mood] || t.mood}</span>
                   </span>
-                  <CostTag tokens={t.token_cost} paid={paidItems.includes(`track:${t.id}`)} />
                   <button type="button" onClick={(e) => { e.preventDefault(); preview(t.url); }}
                     className="p-2 rounded-full hover:bg-white" aria-label={playing === t.url ? `Pause ${t.title}` : `Listen to ${t.title}`}>
                     {playing === t.url ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -145,7 +137,6 @@ export function SoundPanel(props: SoundPanelProps) {
                   <span className="block text-sm font-medium">Your own song</span>
                   <span className="block text-xs text-ink-faint">MP3 or M4A, up to 15 MB. Only upload music you have the right to share.</span>
                 </span>
-                <CostTag tokens={addonCosts.custom_music} paid={paidItems.includes('custom_music')} />
               </div>
               {customMusic && customMusicUrl && (
                 <div className="flex items-center gap-2 pl-2">
@@ -192,7 +183,7 @@ export function SoundPanel(props: SoundPanelProps) {
 
       <details open className="group rounded-lg border border-airmail-line bg-white">
         <summary className="flex items-center justify-between cursor-pointer list-none px-5 py-4 font-display text-lg font-bold">
-          <span className="flex items-center gap-3">Voice note <CostTag tokens={addonCosts.voice_note} paid={paidItems.includes('voice_note')} /></span>
+          <span className="flex items-center gap-3">Voice note</span>
           <span className="text-ink-faint text-sm font-normal group-open:hidden">Show</span>
           <span className="text-ink-faint text-sm font-normal hidden group-open:inline">Hide</span>
         </summary>

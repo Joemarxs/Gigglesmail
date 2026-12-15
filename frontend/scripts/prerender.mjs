@@ -123,7 +123,7 @@ page({
 ${cats.length ? `<h2>Card designs for every occasion</h2>
 <p>${cats.map((c) => esc(c)).join(', ')} and more. <a href="/designs">See all ${templates.length} designs</a>.</p>
 <ul>${templates.slice(0, 12).map((t) => `<li><a href="/designs/${esc(t.key)}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`).join('')}</ul>` : `<p><a href="/designs">Browse all card designs</a>.</p>`}
-<p><a href="/register">Create your free account</a> and start with free tokens.</p>`,
+<p><a href="/register">Create your free account</a> and send your first card free.</p>`,
 });
 urls.push({ loc: '/', priority: '1.0' });
 
@@ -174,7 +174,7 @@ const termsText = terms?.text || '';
 page({
   path: '/terms',
   title: 'Terms and Conditions',
-  description: termsText ? clip(plainText(termsText).replace(/^Terms and Conditions\s*/, ''), 200) : 'The terms for using Giggles Mail: accounts, tokens, payments and your cards.',
+  description: termsText ? clip(plainText(termsText).replace(/^Terms and Conditions\s*/, ''), 200) : 'The terms for using Giggles Mail: accounts, payments and your cards.',
   body: termsText ? `${toHtml(termsText)}${terms.updated_at ? `<p><small>Last updated ${esc(new Date(terms.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}.</small></p>` : ''}` : '<h1>Terms and Conditions</h1>',
 });
 urls.push({ loc: '/terms', priority: '0.3' });
@@ -197,7 +197,7 @@ if (SITE) {
 writeFileSync(join(dist, 'robots.txt'), `User-agent: *
 Allow: /
 Disallow: /cards
-Disallow: /wallet
+Disallow: /pay
 Disallow: /account
 Disallow: /admin
 Disallow: /login

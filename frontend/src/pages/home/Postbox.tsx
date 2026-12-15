@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ButtonLink, buttonClass } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { useSite } from '../../lib/site';
 import { Sprite, usePetalSprites } from './petals';
 
 const SLOT = { x: 49.5, y: 26.5 }; // % of the postbox picture
@@ -12,6 +13,7 @@ function rng(seed: number) { let t = seed; return () => { t = (t * 1664525 + 101
 /** The finale: post the letter into the box, then the call to action. */
 export function Postbox() {
   const { user } = useAuth();
+  const site = useSite();
   const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [posted, setPosted] = useState(false);
@@ -34,7 +36,7 @@ export function Postbox() {
         <div className="order-2 lg:order-1 text-center lg:text-left">
           <h2 className="font-serif-elegant italic font-semibold text-[clamp(44px,7vw,84px)] leading-[0.95]">Your turn.</h2>
           <p className="text-white/75 text-lg leading-relaxed mt-4 max-w-md mx-auto lg:mx-0">
-            Pick a design, write a few lines and post it to someone you love. New accounts start with 2 free tokens, enough to send your first Golden Hour card.
+            Pick a design, write a few lines and post it to someone you love. {site.free_cards_per_account > 0 ? 'Your first card is free.' : 'Pay once per card, only when you send it.'}
           </p>
           <div className="flex flex-wrap justify-center lg:justify-start gap-3 mt-8">
             <ButtonLink to="/designs" size="lg">Make a card</ButtonLink>

@@ -3,64 +3,59 @@ import { api } from '../../lib/api';
 import { Button, Notice } from '../../components/ui';
 import { Heading, Toggle, adminInput, panel, useAdminList } from './shared';
 
-interface Row { id: number | null; days: number; token_cost: number; is_active: boolean; label?: string; card_count?: number; [k: string]: unknown }
+interface Row { id: number; days: number; label: string; price_kes: number; is_default: boolean; is_active: boolean; card_count: number; [k: string]: unknown }
 
-const blank = (): Row => ({ id: null, days: 7, token_cost: 2, is_active: true });
-const whole = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
-
-function RowEditor({ row, onSaved, onCancel }: { row: Row; onSaved: () => void; onCancel?: () => void }) {
-  const [r, setR] = useState(row);
-  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const set = <K extends keyof Row>(k: K, v: Row[K]) => setR((cur) => ({ ...cur, [k]: v }));
-  const dirty = JSON.stringify(r) !== JSON.stringify(row);
-  const lab = 'block text-xs text-white/60 mb-1';
-
-  const save = async () => {
-    setBusy(true); setMsg(null);
-    try {
-      const body = { days: r.days, token_cost: r.token_cost, is_active: r.is_active };
-      if (r.id) await api(`/admin/durations/${r.id}/`, { method: 'PATCH', body }); else await api('/admin/durations/', { method: 'POST', body });
-      onSaved();
-    } catch (e) { setMsg({ tone: 'error', text: (e as Error).message }); } finally { setBusy(false); }
-  };
-  const remove = async () => {
-    if (!r.id || !window.confirm(`Remove "${r.label}"? Cards already using it keep their end date.`)) return;
-    try { await api(`/admin/durations/${r.id}/`, { method: 'DELETE' }); onSaved(); }
-    catch (e) { setMsg({ tone: 'error', text: (e as Error).message }); }
-  };
-
-  return (
-    <li className={`${panel} p-4 ${r.is_active ? '' : 'opacity-70'}`}>
-      <div className="flex flex-wrap items-end gap-4">
-        <label><span className={lab}>Stays live for (days)</span><input type="number" min={1} className={`${adminInput} w-32`} value={r.days} onChange={(e) => set('days', whole(e.target.value))} /></label>
-        <label><span className={lab}>Costs (tokens)</span><input type="number" min={0} className={`${adminInput} w-32`} value={r.token_cost} onChange={(e) => set('token_cost', whole(e.target.value))} /></label>
-        <label className="flex items-center gap-2 text-sm pb-1.5"><Toggle on={r.is_active} label="Offer this length" onChange={(v) => set('is_active', v)} /> {r.is_active ? 'Offered' : 'Off'}</label>
-        <div className="flex items-center gap-3 pb-0.5">
-          <Button size="sm" onClick={save} busy={busy} disabled={r.days < 1 || (!!r.id && !dirty)}>{r.id ? 'Save' : 'Add length'}</Button>
-          {onCancel && <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10" onClick={onCancel}>Cancel</Button>}
-          {r.id && <Button size="sm" variant="ghost" className="!text-white/70 hover:!bg-white/10" onClick={remove}>Remove</Button>}
-        </div>
-        {r.id && <span className="text-xs text-white/50 ml-auto">Shown as "{r.label}" · used by {r.card_count ?? 0} card{r.card_count === 1 ? '' : 's'}</span>}
-      </div>
-      {msg && <div className="mt-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
-    </li>
-  );
-}
+const whole = (v: string, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
 
 export function DurationsTab() {
-  const { items, error, reload } = useAdminList<Row>('/admin/durations/');
-  const [adding, setAdding] = useState(false);
+  const { items, error, setError, reload } = useAdminList<Row>('/admin/durations/');
+  const [days, setDays] = useState('7');
+  const [price, setPrice] = useState('0');
+  const [busy, setBusy] = useState(false);
+
+  const patch = async (r: Row, body: Partial<Row>) => {
+    setError(null);
+    try { await api(`/admin/durations/${r.id}/`, { method: 'PATCH', body }); reload(); } catch (e) { setError((e as Error).message); reload(); }
+  };
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setError(null);
+    try { await api('/admin/durations/', { method: 'POST', body: { days: whole(days, 3650), price_kes: whole(price, 1000000) } }); reload(); }
+    catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+  };
+  const remove = async (r: Row) => {
+    if (!window.confirm(`Remove "${r.label}"? Cards already sent with it keep their date.`)) return;
+    try { await api(`/admin/durations/${r.id}/`, { method: 'DELETE' }); reload(); } catch (e) { setError((e as Error).message); }
+  };
+
   return (
     <div>
-      <Heading note="How long a card stays open for the person who receives it, and what that costs in tokens. People pick one when they publish and can add more time later. It is charged on top of the design's own price (set that to 0 in Cards if you want time to be the only price). When time runs out the link stops opening until the owner renews it. Cards made before this existed never expire.">Card durations</Heading>
+      <Heading note="How long a card stays open once it is sent. After that its link stops working and the owner can pay to bring it back. The price is added to the design's price (0 means it is included). The pre-selected length is what people get if they don't choose.">Durations</Heading>
       {error && <div className="mb-4"><Notice tone="error">{error}</Notice></div>}
-      {!adding && <div className="mb-4"><Button size="sm" onClick={() => setAdding(true)}>New length</Button></div>}
-      <ul className="space-y-3 list-none p-0">
-        {adding && <RowEditor row={blank()} onSaved={() => { setAdding(false); reload(); }} onCancel={() => setAdding(false)} />}
-        {items?.map((d) => <RowEditor key={`${d.id}-${JSON.stringify(d)}`} row={d} onSaved={reload} />)}
-        {items && items.length === 0 && !adding && <li className="text-white/60 py-6 text-center">No lengths yet, so new cards never run out. Add one to start charging for time.</li>}
-      </ul>
+      <form onSubmit={add} className={`${panel} p-4 mb-5 flex flex-wrap items-end gap-4`}>
+        <label className="text-sm"><span className="block text-xs text-white/60 mb-1">Days</span>
+          <input type="number" min={1} max={3650} className={`${adminInput} w-28`} value={days} onChange={(e) => setDays(e.target.value)} /></label>
+        <label className="text-sm"><span className="block text-xs text-white/60 mb-1">Adds (KES)</span>
+          <input type="number" min={0} className={`${adminInput} w-28`} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+        <Button type="submit" size="sm" busy={busy}>Add length</Button>
+        <span className="text-xs text-white/45">For example 3, 14, 30 or 365 days. It is shown as 3 days, 2 weeks, 1 month, 1 year.</span>
+      </form>
+      {!items ? <p className="text-white/60">Loading…</p> : (
+        <ul className="space-y-2 list-none p-0">
+          {items.map((r) => (
+            <li key={r.id} className={`${panel} px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 ${r.is_active ? '' : 'opacity-55'}`}>
+              <div className="basis-28"><p className="font-semibold">{r.label}</p><p className="text-xs text-white/50">{r.days} days · {r.card_count} card{r.card_count === 1 ? '' : 's'}</p></div>
+              <label className="flex items-center gap-2 text-sm text-white/70">Adds KES
+                <input type="number" min={0} className={`${adminInput} w-28`} defaultValue={r.price_kes} aria-label={`Extra KES for ${r.label}`}
+                  onBlur={(e) => { const v = whole(e.target.value, 1000000); e.target.value = String(v); if (v !== r.price_kes) void patch(r, { price_kes: v }); }} />
+              </label>
+              <label className="flex items-center gap-2 text-sm"><input type="radio" name="default-length" checked={r.is_default} onChange={() => patch(r, { is_default: true })} /> Pre-selected</label>
+              <label className="flex items-center gap-2 text-sm"><Toggle on={r.is_active} label={`Offer ${r.label}`} onChange={(v) => patch(r, { is_active: v })} /> {r.is_active ? 'Offered' : 'Off'}</label>
+              <button type="button" onClick={() => remove(r)} className="ml-auto text-sm text-[#ff8a80] hover:underline">Remove</button>
+            </li>
+          ))}
+          {items.length === 0 && <li className="text-white/60 py-6 text-center">No lengths yet. Cards then stay open for the number of days in Settings.</li>}
+        </ul>
+      )}
     </div>
   );
 }

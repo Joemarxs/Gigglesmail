@@ -36,7 +36,7 @@ pnpm card:check                  # checks the card.json, the form fields, the sa
 | --- | --- |
 | `name`, `tagline`, `description` | Shown on the Designs page |
 | `category` | The lowercase slug of a category from Admin → Categories (for example `birthday`, `love`, `baby-shower`). If that category does not exist yet, the card is added with no category and shows under All until you pick one in Admin → Cards |
-| `tokenCost` | Starting price in tokens. You can change it later in Admin, and Admin changes are never overwritten |
+| `price` | Starting price in Kenyan shillings (optional, 150 if left out). Set the real price later in Admin → Cards; Admin changes are never overwritten. Older packs with `tokenCost` still work (it becomes tokenCost × 50) |
 | `accent`, `paper` | Hex colours for the catalogue tile |
 | `objectInk` | Colour of the card name drawn over its thumbnail |
 | `opensWith` | Shown in the editor: which tap starts the music |

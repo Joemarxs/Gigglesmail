@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Field, Notice, inputClass } from '../components/ui';
 import { GoogleButton } from '../components/GoogleButton';
 import { useAuth } from '../lib/auth';
+import { useSite } from '../lib/site';
 import { NightPage, Paper } from '../components/Night';
 import { useDocumentTitle } from '../lib/hooks';
 
@@ -87,6 +88,7 @@ export function LoginPage() {
 export function RegisterPage() {
   useDocumentTitle('Create account');
   const { register, loginWithGoogle } = useAuth();
+  const site = useSite();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [name, setName] = useState('');
@@ -122,7 +124,7 @@ export function RegisterPage() {
 
   return (
     <AuthCard title="Create your account">
-      <p className="text-ink-soft mt-2">You'll start with 2 free tokens, good for 30 days.</p>
+      <p className="text-ink-soft mt-2">{site.free_cards_per_account > 0 ? 'Your first card is free. After that you pay per card, only when you send it.' : 'You pay per card, only when you send it.'}</p>
       <p className="text-xs text-ink-faint mt-2">By creating an account you agree to our <Link to="/terms" target="_blank" className="underline">Terms and Conditions</Link> and <Link to="/privacy" target="_blank" className="underline">Privacy Policy</Link>.</p>
       <GoogleButton onCredential={google} onError={setError} />
       <form onSubmit={submit} className="space-y-5 mt-6">

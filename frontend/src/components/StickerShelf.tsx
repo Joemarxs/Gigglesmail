@@ -1,3 +1,4 @@
+import { shownPrice } from '../lib/api';
 import { Link } from 'react-router-dom';
 import { DesignArt, hasThumb } from './Stamp';
 import { HeartButton } from './HeartButton';
@@ -25,7 +26,7 @@ export function StickerShelf({ templates }: { templates: CardTemplateInfo[] }) {
               <h2 className="font-serif-elegant italic font-semibold text-[32px] leading-none">{t.name}</h2>
               <p className="mt-1.5 flex items-center gap-3 text-sm text-white/80">
                 {t.category_name && <span className="font-hand text-xl">{t.category_name}</span>}
-                <span className="inline-flex items-center gap-1 font-semibold"><img src="/landing/token.webp" alt="" className="w-4 h-4 object-contain" />{t.token_cost}</span>
+                <span className="font-semibold">{shownPrice(t)}</span>
                 {t.is_new && <span className="font-hand text-xl text-[#F4C77E] -rotate-3">new</span>}
               </p>
             </div>

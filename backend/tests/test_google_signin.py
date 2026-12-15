@@ -9,7 +9,7 @@ CLIENT = "123-abc.apps.googleusercontent.com"
 VERIFY = "accounts.views.verify_google_token"
 
 
-@override_settings(GOOGLE_CLIENT_ID=CLIENT, WELCOME_TOKENS=2)
+@override_settings(GOOGLE_CLIENT_ID=CLIENT)
 class GoogleSignInTests(TestCase):
     def setUp(self):
         from django.core.cache import cache
@@ -20,13 +20,13 @@ class GoogleSignInTests(TestCase):
             res = APIClient().post("/api/auth/google/", {"credential": credential}, format="json")
         return res, v
 
-    def test_new_person_is_signed_up_with_welcome_tokens_and_no_password(self):
+    def test_new_person_is_signed_up_with_no_password(self):
         res, v = self.post({"email": "Zuri@Gmail.com", "email_verified": True, "name": "Zuri K"})
         self.assertEqual(res.status_code, 201, res.data)
         self.assertEqual(v.call_args.args, ("tok", CLIENT))
         user = User.objects.get(email="zuri@gmail.com")
         self.assertFalse(user.has_usable_password())
-        self.assertEqual((user.display_name, res.data["user"]["token_balance"], res.data["user"]["has_password"]), ("Zuri K", 2, False))
+        self.assertEqual((user.display_name, res.data["user"]["has_password"]), ("Zuri K", False))
         self.assertIn("access", res.data)
 
     def test_existing_account_with_same_email_is_logged_in_not_duplicated(self):

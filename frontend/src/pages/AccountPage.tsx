@@ -78,8 +78,7 @@ function DeleteAccount() {
     <Paper className="p-6 sm:p-8" tilt={0}>
       <h2 className="font-display text-xl font-bold">Delete your account</h2>
       <p className="text-ink-soft mt-2 max-w-xl">
-        This removes your account for good: your cards (and their share links), photos, voice notes and tokens. It can't be undone.
-        {user && user.token_balance > 0 ? ` You still have ${user.token_balance} unused token${user.token_balance === 1 ? '' : 's'}, and they will be lost.` : ''}
+        This removes your account for good: your cards (and their share links), photos and voice notes. It can't be undone.
       </p>
       {!open ? (
         <Button variant="outline" className="mt-4" onClick={() => setOpen(true)}>Delete my account</Button>
@@ -87,7 +86,7 @@ function DeleteAccount() {
         <form onSubmit={submit} className="space-y-4 mt-4 max-w-md">
           {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
           <Field label={user?.has_password === false ? 'Type your email address to confirm' : 'Enter your password to confirm'} htmlFor="del"><input id="del" type={user?.has_password === false ? 'email' : 'password'} autoComplete={user?.has_password === false ? 'off' : 'current-password'} required className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I understand my cards and tokens will be deleted permanently.</label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I understand my cards will be deleted permanently.</label>
           <div className="flex gap-3">
             <Button type="submit" busy={busy} disabled={!sure || !password}>Delete everything</Button>
             <Button type="button" variant="ghost" onClick={() => { setOpen(false); setPassword(''); setSure(false); setMsg(null); }}>Keep my account</Button>

@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, F
@@ -12,12 +10,11 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from wallet.services import InsufficientTokens, get_wallet, spend
-
 from .notify import notify_admin_of_design_request
-from .models import Card, CardDuration, CardTemplate, Category, CustomDesignRequest, FavoriteTemplate, MediaAsset, MusicTrack, SiteSettings
-from .serializers import (CardSerializer, CardTemplateSerializer, CustomDesignRequestSerializer, DurationSerializer,
+from .models import Card, CardTemplate, Category, CustomDesignRequest, FavoriteTemplate, MediaAsset, MusicTrack, SiteSettings
+from .serializers import (CardSerializer, CardTemplateSerializer, CustomDesignRequestSerializer,
                           MediaAssetSerializer, MusicTrackSerializer, PublicCardSerializer)
+from .services import activate_card, checkout_info, pick_duration
 from .privacy_default import DEFAULT_PRIVACY
 from .terms_default import DEFAULT_TERMS
 from .uploads import validate_upload
@@ -103,59 +100,22 @@ class CardViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def publish(self, request, slug=None):
+        """Put the card live. A card that is already paid for goes live again for free. A new one uses the account's
+        free card if there is one; otherwise this answers 402 and the editor takes the person to pay."""
         with transaction.atomic():
             card = get_object_or_404(Card.objects.select_for_update(), owner=request.user, slug=slug)
-            charges = card.pending_charges()
-            total = sum(item["tokens"] for item in charges)
-            if total > 0:
-                labels = ", ".join(item["label"] for item in charges)
-                try:
-                    spend(request.user, total, f"“{card.title}”: {labels}", card=card)
-                except InsufficientTokens as exc:
-                    return Response(
-                        {"detail": f"You need {exc.needed} tokens to publish this card and have {exc.balance}.",
-                         "needed": exc.needed, "balance": exc.balance, "charges": charges},
-                        status=status.HTTP_402_PAYMENT_REQUIRED,
-                    )
-            card.paid_items = sorted(set(card.paid_items or []) | {item["code"] for item in charges})
-            card.status = Card.Status.PUBLISHED
-            if not card.published_at:
-                card.published_at = timezone.now()
-                length = card.chosen_duration()
-                if length:                      # the clock starts the first time it goes live
-                    card.duration = length
-                    card.expires_at = card.published_at + timedelta(days=length.days)
-            card.save(update_fields=["paid_items", "status", "published_at", "updated_at", "duration", "expires_at"])
-        data = self.get_serializer(card).data
-        data["balance"] = get_wallet(request.user).balance
-        data["charged"] = total
-        return Response(data)
-
-    @action(detail=True, methods=["post"])
-    def extend(self, request, slug=None):
-        """Pay to keep a live card open for longer. The time is added to what is left (or starts now if it has run out)."""
-        length = CardDuration.objects.filter(pk=request.data.get("duration"), is_active=True).first()
-        if not length:
-            return Response({"detail": "Choose how much time to add."}, status=status.HTTP_400_BAD_REQUEST)
-        with transaction.atomic():
-            card = get_object_or_404(Card.objects.select_for_update(), owner=request.user, slug=slug)
-            if not card.published_at or not card.expires_at:
-                return Response({"detail": "This card does not run out, so there is nothing to renew."},
-                                status=status.HTTP_400_BAD_REQUEST)
-            if length.token_cost > 0:
-                try:
-                    spend(request.user, length.token_cost, f"“{card.title}”: {length.label} more", card=card)
-                except InsufficientTokens as exc:
-                    return Response({"detail": f"You need {exc.needed} tokens and have {exc.balance}.",
-                                     "needed": exc.needed, "balance": exc.balance},
-                                    status=status.HTTP_402_PAYMENT_REQUIRED)
-            now = timezone.now()
-            card.expires_at = max(card.expires_at, now) + timedelta(days=length.days)
-            card.duration = length
-            card.save(update_fields=["expires_at", "duration", "updated_at"])
-        data = self.get_serializer(card).data
-        data["balance"] = get_wallet(request.user).balance
-        return Response(data)
+            wanted = request.data.get("duration")
+            wanted = int(wanted) if str(wanted or "").isdigit() else None
+            info = checkout_info(card, request, wanted)
+            if info["required"]:
+                return Response({"detail": "Pay for this card to send it.", "payment_required": True, "checkout": info},
+                                status=status.HTTP_402_PAYMENT_REQUIRED)
+            if card.needs_payment:                 # covered by the free card, or nothing to pay
+                activate_card(card, free=info["free"], duration=pick_duration(card, wanted))
+            else:                                   # already paid and still in date: just switch it back on
+                card.status = Card.Status.PUBLISHED
+                card.save(update_fields=["status", "updated_at"])
+        return Response(self.get_serializer(card).data)
 
     @action(detail=True, methods=["post"])
     def unpublish(self, request, slug=None):
@@ -168,7 +128,7 @@ class CardViewSet(viewsets.ModelViewSet):
     def duplicate(self, request, slug=None):
         card = self.get_object()
         copy = Card.objects.create(
-            owner=request.user, template=card.template, title=f"{card.title} (copy)"[:100], duration=card.duration,
+            owner=request.user, template=card.template, title=f"{card.title} (copy)"[:100],
             recipient_name=card.recipient_name, content=card.content, music_track=card.music_track,
             voice_delay_seconds=card.voice_delay_seconds, qr_style=card.qr_style,
             music_mode="auto" if card.music_mode == "upload" else card.music_mode,
@@ -187,15 +147,6 @@ def sample_key(s):
     return DEFAULT_SAMPLE
 
 
-class DurationListView(generics.ListAPIView):
-    """The lengths of time a card can stay live, with their token prices."""
-    permission_classes = [permissions.AllowAny]
-    authentication_classes = []
-    serializer_class = DurationSerializer
-    queryset = CardDuration.objects.filter(is_active=True)
-    pagination_class = None
-
-
 class SiteInfoView(APIView):
     """What every visitor may know about the site (the support email set in the admin)."""
     permission_classes = [permissions.AllowAny]
@@ -204,7 +155,8 @@ class SiteInfoView(APIView):
     def get(self, request):
         s = SiteSettings.get()
         return Response({"support_email": s.support_email, "sample_card_key": sample_key(s),
-                         "google_client_id": settings.GOOGLE_CLIENT_ID})
+                         "google_client_id": settings.GOOGLE_CLIENT_ID,
+                         "free_cards_per_account": s.free_cards_per_account, "card_lifetime_days": s.card_lifetime_days})
 
 
 class _LegalPageView(APIView):

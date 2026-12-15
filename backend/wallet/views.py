@@ -9,24 +9,15 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from cards.models import SiteSettings
+from cards.models import Card
+from cards.services import pick_duration, quote
 
 from . import paystack, region
-from django.utils import timezone
-
-from .models import Payment, TokenPackage, TokenTransaction
-from .serializers import (PaymentSerializer, TokenPackageSerializer,
-                          TokenTransactionSerializer)
-from .services import get_wallet, settle_payment, upcoming_expiries
+from .models import Payment
+from .serializers import PaymentSerializer
+from .services import settle_payment
 
 log = logging.getLogger("wallet")
-
-
-class PackageListView(generics.ListAPIView):
-    permission_classes = [permissions.AllowAny]
-    serializer_class = TokenPackageSerializer
-    queryset = TokenPackage.objects.filter(is_active=True)
-    pagination_class = None
 
 
 class RegionView(APIView):
@@ -37,37 +28,26 @@ class RegionView(APIView):
         return Response({"country": region.country_of(request), "currency": region.shown_currency(request)})
 
 
-class WalletView(APIView):
-    def get(self, request):
-        wallet = get_wallet(request.user)
-        ledger = TokenTransaction.objects.filter(user=request.user).select_related("card")[:50]
-        return Response({
-            "balance": wallet.balance,
-            "expiry_days": settings.TOKEN_EXPIRY_DAYS,
-            "expiring": [{"tokens": n, "expires_at": at} for n, at in upcoming_expiries(request.user)],
-            "transactions": TokenTransactionSerializer(ledger, many=True).data,
-            "pricing": {
-                "voice_note": SiteSettings.get().voice_note_cost,
-                "custom_music": SiteSettings.get().custom_music_cost,
-            },
-        })
-
-
 class InitializePaymentView(APIView):
-    def post(self, request):
-        try:
-            package = TokenPackage.objects.get(pk=request.data.get("package_id"), is_active=True)
-        except (TokenPackage.DoesNotExist, ValueError, TypeError):
-            return Response({"detail": "Choose a token bundle to buy."}, status=status.HTTP_400_BAD_REQUEST)
+    """Start paying for a card: {"card": "<slug>"}. Answers with the Paystack checkout address."""
 
-        product = package
+    def post(self, request):
+        card = Card.objects.select_related("template").filter(owner=request.user, slug=request.data.get("card")).first()
+        if not card:
+            return Response({"detail": "Choose the card you want to send."}, status=status.HTTP_404_NOT_FOUND)
+        if not card.needs_payment:
+            return Response({"detail": "This card is already paid for."}, status=status.HTTP_400_BAD_REQUEST)
+        wanted = request.data.get("duration")
+        duration = pick_duration(card, int(wanted) if str(wanted or "").isdigit() else None)
+        free, price, shown, shown_cur = quote(card, request, duration)
+        if price <= 0:
+            return Response({"detail": "This card is free. Send it without paying."}, status=status.HTTP_400_BAD_REQUEST)
+
         payment = Payment.objects.create(
-            user=request.user, package=package, label=package.name,
-            tokens=package.tokens,
-            amount=product.price, currency=product.currency,   # always what Paystack is charged (KES)
+            user=request.user, card=card, label=card.template.name, duration=duration, free_card=free,
+            amount=price, currency="KES",       # always what Paystack is charged
             country=region.country_of(request) if region.country_of(request) != "ZZ" else "",
         )
-        shown, shown_cur = region.shown_price(product, request)
         if shown_cur != payment.currency:
             payment.shown_amount, payment.shown_currency = shown, shown_cur
             payment.save(update_fields=["shown_amount", "shown_currency"])
@@ -77,8 +57,8 @@ class InitializePaymentView(APIView):
                 amount_subunit=payment.amount_subunit,
                 currency=payment.currency,
                 reference=payment.reference,
-                callback_url=f"{settings.FRONTEND_URL}/wallet/return",
-                metadata={"user_id": request.user.id, "package": product.name, "tokens": payment.tokens},
+                callback_url=f"{settings.FRONTEND_URL}/pay/return",
+                metadata={"user_id": request.user.id, "card": card.slug, "design": card.template.name, "days": duration.days if duration else None},
                 channels=region.payment_channels(request),
             )
         except paystack.PaystackError as exc:
@@ -113,7 +93,7 @@ class VerifyPaymentView(APIView):
                 return Response({"detail": str(exc), "payment": PaymentSerializer(payment).data},
                                 status=status.HTTP_502_BAD_GATEWAY)
 
-        return Response({"payment": PaymentSerializer(payment).data, "balance": get_wallet(request.user).balance})
+        return Response({"payment": PaymentSerializer(payment).data, "card_slug": payment.card.slug if payment.card_id else None})
 
 
 class PaymentHistoryView(generics.ListAPIView):
@@ -121,7 +101,7 @@ class PaymentHistoryView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return Payment.objects.filter(user=self.request.user).select_related("package")[:30]
+        return Payment.objects.filter(user=self.request.user).select_related("card")[:30]
 
 
 @method_decorator(csrf_exempt, name="dispatch")

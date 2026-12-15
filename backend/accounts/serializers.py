@@ -10,20 +10,15 @@ from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
-    token_balance = serializers.SerializerMethodField()
     has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "email", "display_name", "phone", "token_balance", "is_staff", "has_password")
-        read_only_fields = ("id", "email", "token_balance", "is_staff", "has_password")
+        fields = ("id", "email", "display_name", "phone", "is_staff", "has_password")
+        read_only_fields = ("id", "email", "is_staff", "has_password")
 
     def get_has_password(self, obj):
         return obj.has_usable_password()     # false for people who only ever signed in with Google
-
-    def get_token_balance(self, obj):
-        from wallet.services import get_wallet   # also takes off tokens that have expired
-        return get_wallet(obj).balance
 
 
 class RegisterSerializer(serializers.Serializer):

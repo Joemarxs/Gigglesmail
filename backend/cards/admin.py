@@ -5,8 +5,8 @@ from .models import Card, CardTemplate, Category, CustomDesignRequest, MediaAsse
 
 @admin.register(CardTemplate)
 class CardTemplateAdmin(admin.ModelAdmin):
-    list_display = ("name", "key", "category", "token_cost", "is_active", "audio_enabled", "is_new", "sort_order")
-    list_editable = ("token_cost", "is_active", "audio_enabled", "is_new", "sort_order")
+    list_display = ("name", "key", "category", "price_kes", "is_active", "audio_enabled", "is_new", "sort_order")
+    list_editable = ("price_kes", "is_active", "audio_enabled", "is_new", "sort_order")
     prepopulated_fields = {"key": ("name",)}
 
 
@@ -19,8 +19,8 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(MusicTrack)
 class MusicTrackAdmin(admin.ModelAdmin):
-    list_display = ("title", "artist", "mood", "token_cost", "is_active", "sort_order")
-    list_editable = ("token_cost", "is_active", "sort_order")
+    list_display = ("title", "artist", "mood", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
     list_filter = ("mood",)
 
 
@@ -49,4 +49,4 @@ class CustomDesignRequestAdmin(admin.ModelAdmin):
 
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
-    list_display = ("voice_note_cost", "custom_music_cost", "support_email")
+    list_display = ("card_lifetime_days", "free_cards_per_account", "support_email")

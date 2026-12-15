@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 
-export interface SiteInfo { support_email: string; sample_card_key: string; google_client_id: string }
-const EMPTY: SiteInfo = { support_email: '', sample_card_key: 'velvet-rose', google_client_id: '' };
+export interface SiteInfo { support_email: string; sample_card_key: string; google_client_id: string; free_cards_per_account: number; card_lifetime_days: number }
+const EMPTY: SiteInfo = { support_email: '', sample_card_key: 'velvet-rose', google_client_id: '', free_cards_per_account: 1, card_lifetime_days: 365 };
 let cached: SiteInfo | null = null;
 let pending: Promise<SiteInfo> | null = null;
 

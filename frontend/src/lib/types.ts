@@ -3,7 +3,6 @@ export interface User {
   email: string;
   display_name: string;
   phone: string;
-  token_balance: number;
   is_staff: boolean;
   has_password: boolean;
 }
@@ -17,7 +16,12 @@ export interface CardTemplateInfo {
   categories: string[];
   /** The admin's name for the category (empty when the design has none) */
   category_name: string;
-  token_cost: number;
+  /** What the design costs in KES (what is charged) */
+  price: number;
+  currency: string;
+  /** What this visitor is shown: KES in Kenya, USD elsewhere */
+  display_price: number;
+  display_currency: string;
   accent: string;
   paper: string;
   supports_photos: boolean;
@@ -34,7 +38,6 @@ export interface MusicTrack {
   artist: string;
   mood: string;
   url: string;
-  token_cost: number;
 }
 
 export interface MediaAsset {
@@ -45,10 +48,21 @@ export interface MediaAsset {
   size: number;
 }
 
-export interface Charge {
-  code: string;
-  label: string;
-  tokens: number;
+/** What the Send step needs: whether this card must be paid for now, and how much. */
+export interface Checkout {
+  required: boolean;
+  /** the card ran out and is being brought back for another period */
+  renewal: boolean;
+  /** this card is covered by the free card every account gets */
+  free: boolean;
+  price: number;
+  currency: string;
+  display_price: number;
+  display_currency: string;
+  lifetime_days?: number;
+  /** The lengths the card can be open for, each with the total price of sending it that way */
+  options: { id: number; label: string; days: number; extra: number; price: number; display_price: number; display_extra: number }[];
+  duration: number | null;
 }
 
 export type MusicMode = 'auto' | 'none' | 'library' | 'upload' | 'youtube';
@@ -71,8 +85,7 @@ export interface Card {
   music_icon: 'speaker' | 'cassette' | 'note';
   qr_style: QrStyle;
   status: 'draft' | 'published';
-  paid_items: string[];
-  pending_charges: Charge[];
+  checkout: Checkout;
   views: number;
   music_url: string | null;
   voice_url: string | null;
@@ -82,13 +95,9 @@ export interface Card {
   created_at: string;
   updated_at: string;
   published_at: string | null;
-  duration: number | null;
   expires_at: string | null;
   is_expired: boolean;
 }
-
-/** One length of time a card can stay live, and its token price (set in Admin → Durations). */
-export interface Duration { id: number; label: string; days: number; tokens: number }
 
 export interface QrStyle {
   color?: string;
@@ -111,32 +120,10 @@ export interface PublicCard {
   music_icon: string;
 }
 
-export interface TokenPackage {
-  id: number;
-  name: string;
-  tokens: number;
-  price: number;
-  currency: string;
-  display_price: number;
-  display_currency: string;
-  tagline: string;
-  is_featured: boolean;
-}
-
-export interface LedgerEntry {
-  id: number;
-  kind: 'purchase' | 'spend' | 'welcome' | 'refund' | 'adjustment' | 'expired';
-  amount: number;
-  balance_after: number;
-  description: string;
-  card_slug: string | null;
-  created_at: string;
-}
-
 export interface Payment {
   reference: string;
-  package_name: string;
-  tokens: number;
+  label: string;
+  card_slug: string | null;
   amount: number;
   currency: string;
   shown_amount: string | null;

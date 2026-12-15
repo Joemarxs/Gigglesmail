@@ -40,7 +40,9 @@ class CardTemplate(models.Model):
                                 help_text="The slug of a Category (set in Admin → Categories). Empty means it only shows under All.")
     extra_categories = models.JSONField(default=list, blank=True,
                                         help_text="More category slugs this design also appears under (its main one is 'category').")
-    token_cost = models.PositiveIntegerField(default=2)
+    price_kes = models.PositiveIntegerField(default=150, help_text="What it costs to send a card of this design, in Kenyan shillings. People outside Kenya see it in US dollars.")
+    price_usd = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True,
+                                    help_text="Price shown outside Kenya, in US dollars. Empty works it out from the exchange rate. They are charged the KES price.")
     accent = models.CharField(max_length=7, default="#C9A96E", help_text="Hex colour used on the stamp tile")
     paper = models.CharField(max_length=7, default="#FFF8F0", help_text="Hex background used on the stamp tile")
     supports_photos = models.BooleanField(default=False)
@@ -57,6 +59,15 @@ class CardTemplate(models.Model):
 
     class Meta:
         ordering = ("sort_order", "name")
+
+    # region.shown_price() reads these two names
+    @property
+    def price(self):
+        return self.price_kes
+
+    @property
+    def currency(self):
+        return "KES"
 
     @property
     def category_slugs(self):
@@ -88,7 +99,6 @@ class MusicTrack(models.Model):
     file = models.FileField(upload_to="music/library/")
     license_note = models.CharField(max_length=200, blank=True,
                                     help_text="Where this track is licensed from. Only upload tracks you may redistribute.")
-    token_cost = models.PositiveIntegerField(default=0, help_text="Tokens a card owner pays to use this track (0 = free)")
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
 
@@ -117,42 +127,13 @@ class MediaAsset(models.Model):
         return f"{self.kind}: {self.original_name}"
 
 
-class CardDuration(models.Model):
-    """How long a card stays open for its recipient, and what that costs in tokens. Admins set these."""
-
-    days = models.PositiveIntegerField(unique=True, help_text="How many days the card stays live")
-    token_cost = models.PositiveIntegerField(default=1, help_text="Tokens charged for this length of time")
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ["days"]
-
-    @property
-    def label(self):
-        d = self.days
-        if d % 30 == 0:
-            n = d // 30
-            return f"{n} month{'s' if n != 1 else ''}"
-        if d % 7 == 0:
-            n = d // 7
-            return f"{n} week{'s' if n != 1 else ''}"
-        return f"{d} day{'s' if d != 1 else ''}"
-
-    def __str__(self):
-        return f"{self.label} for {self.token_cost} tokens"
-
-
 class Card(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         PUBLISHED = "published", "Published"
 
-    # Paid feature codes stored in `paid_items`
-    ITEM_TEMPLATE = "template"
-    ITEM_VOICE = "voice_note"
-    ITEM_MUSIC = "custom_music"
-    ITEM_DURATION = "duration"
-    ITEM_TRACK_PREFIX = "track:"
+    # Marker stored in `paid_items`
+    ITEM_TEMPLATE = "template"      # present once the card has been paid for (or sent free): voice, music and a year live come with it
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cards")
     slug = models.SlugField(unique=True, default=make_slug, editable=False)
@@ -182,8 +163,9 @@ class Card(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(null=True, blank=True)
-    duration = models.ForeignKey(CardDuration, null=True, blank=True, on_delete=models.SET_NULL, related_name="cards")
-    expires_at = models.DateTimeField(null=True, blank=True, help_text="Empty = the card never expires (cards made before durations existed)")
+    duration = models.ForeignKey("cards.CardDuration", null=True, blank=True, on_delete=models.SET_NULL, related_name="cards")
+    was_free = models.BooleanField(default=False, help_text="Sent using the account's free card")
+    expires_at = models.DateTimeField(null=True, blank=True, help_text="Empty = the card never expires")
 
     class Meta:
         ordering = ("-updated_at",)
@@ -192,39 +174,16 @@ class Card(models.Model):
     def is_expired(self):
         return bool(self.expires_at and self.expires_at <= timezone.now())
 
-    def chosen_duration(self):
-        """The length the owner picked, or the shortest live one. None when the admin offers no lengths."""
-        if self.duration_id and self.duration.is_active:
-            return self.duration
-        return CardDuration.objects.filter(is_active=True).first()
-
     def __str__(self):
         return f"{self.title} ({self.slug})"
 
-    def is_paid(self, item):
-        return item in (self.paid_items or [])
+    def is_paid(self, item=None):
+        return (item or self.ITEM_TEMPLATE) in (self.paid_items or [])
 
-    def pending_charges(self):
-        """Items the owner still has to pay for before they show on the live card."""
-        items = []
-        if not self.is_paid(self.ITEM_TEMPLATE):
-            items.append({"code": self.ITEM_TEMPLATE, "label": f"{self.template.name} template",
-                          "tokens": self.template.token_cost})
-        prices = SiteSettings.get()
-        audio_on = self.template.audio_enabled
-        if audio_on and self.voice_note_id and not self.is_paid(self.ITEM_VOICE):
-            items.append({"code": self.ITEM_VOICE, "label": "Voice note", "tokens": prices.voice_note_cost})
-        if audio_on and self.custom_music_id and self.music_mode in (self.MusicMode.AUTO, self.MusicMode.UPLOAD) \
-                and not self.is_paid(self.ITEM_MUSIC):
-            items.append({"code": self.ITEM_MUSIC, "label": "Your own music", "tokens": prices.custom_music_cost})
-        track = self.music_track
-        if audio_on and track and track.token_cost > 0 and self.music_mode in (self.MusicMode.AUTO, self.MusicMode.LIBRARY) \
-                and not self.is_paid(f"{self.ITEM_TRACK_PREFIX}{track.id}"):
-            items.append({"code": f"{self.ITEM_TRACK_PREFIX}{track.id}", "label": f"Song: {track.title}", "tokens": track.token_cost})
-        d = self.chosen_duration() if self.published_at is None else None
-        if d and d.token_cost > 0:
-            items.append({"code": self.ITEM_DURATION, "label": f"Stays live for {d.label}", "tokens": d.token_cost})
-        return [i for i in items if i["tokens"] > 0 or i["code"] == self.ITEM_TEMPLATE]
+    @property
+    def needs_payment(self):
+        """True while the owner still has to pay before this card can go live (first send, or renewing an expired card)."""
+        return not self.is_paid() or self.is_expired
 
 
 class CustomDesignRequest(models.Model):
@@ -266,11 +225,39 @@ class FavoriteTemplate(models.Model):
         ordering = ["-created_at"]
 
 
+class CardDuration(models.Model):
+    """A length of time a card can stay open, with what it adds to the design's price. Set in Admin → Durations."""
+    days = models.PositiveIntegerField(unique=True)
+    price_kes = models.PositiveIntegerField(default=0, help_text="Added to the design's price. 0 = included")
+    is_default = models.BooleanField(default=False, help_text="Pre-selected when someone sends a card")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("days",)
+
+    @property
+    def label(self):
+        d = self.days
+        if d % 365 == 0:
+            n = d // 365
+            return "1 year" if n == 1 else f"{n} years"
+        if d % 30 == 0:
+            n = d // 30
+            return "1 month" if n == 1 else f"{n} months"
+        if d % 7 == 0:
+            n = d // 7
+            return "1 week" if n == 1 else f"{n} weeks"
+        return "1 day" if d == 1 else f"{d} days"
+
+    def __str__(self):
+        return self.label
+
+
 class SiteSettings(models.Model):
     """One row of prices the admin can change without a deploy."""
 
-    voice_note_cost = models.PositiveIntegerField(default=1)
-    custom_music_cost = models.PositiveIntegerField(default=1)
+    card_lifetime_days = models.PositiveIntegerField(default=365, help_text="How long a paid card stays open for its recipient. 0 means it never expires.")
+    free_cards_per_account = models.PositiveIntegerField(default=1, help_text="How many cards each account can send for free. 0 turns the free card off.")
     terms_text = models.TextField(blank=True, help_text="The Terms and Conditions page. Empty means the starter text is shown.")
     terms_updated_at = models.DateTimeField(null=True, blank=True)
     privacy_text = models.TextField(blank=True, help_text="The Privacy Policy page. Empty means the starter text is shown.")
@@ -285,7 +272,5 @@ class SiteSettings(models.Model):
 
     @classmethod
     def get(cls):
-        obj, _ = cls.objects.get_or_create(pk=1, defaults={
-            "voice_note_cost": settings.VOICE_NOTE_TOKEN_COST, "custom_music_cost": settings.CUSTOM_MUSIC_TOKEN_COST,
-            "usd_kes_rate": settings.USD_KES_RATE})
+        obj, _ = cls.objects.get_or_create(pk=1, defaults={"usd_kes_rate": settings.USD_KES_RATE})
         return obj

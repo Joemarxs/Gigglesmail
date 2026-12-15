@@ -1,7 +1,7 @@
 # Giggles Mail
 
 Digital cards that open like real envelopes. Users sign up, pick a design (or request a custom one),
-write their words, add music and a voice note, pay with card tokens (Paystack: M-Pesa, card, bank),
+write their words, add music and a voice note, pay per card (Paystack: M-Pesa, card, bank),
 and share a link plus a styled QR code.
 
 Stack: Django 5 + DRF + SimpleJWT (backend), React 18 + Vite + TypeScript + Tailwind (frontend, pnpm).
@@ -14,7 +14,7 @@ Backend:
     pip install -r requirements.txt
     cp .env.example .env        # then edit
     python manage.py migrate
-    # migrate also adds any missing designs, token packs and music automatically
+    # migrate also adds any missing designs, starter data and music automatically
     python manage.py createsuperuser
     python manage.py runserver
 
@@ -82,7 +82,7 @@ Wax seals are only used on envelope designs (Golden Hour, Velvet Rose, Secret Ga
 ## Adding a template
 1. Create a component in `frontend/src/templates/<key>/` that takes a `content` object.
 2. Register it in `frontend/src/templates/registry.ts` (lazy component, demo content, field schema).
-3. Add a row to `seed_dearly.py` (name, key, token cost) and run the seed command.
+3. Add a row to `seed_dearly.py` (name, key, KES price) and run the seed command.
 4. Add a 1200x630 preview via `backend/seed/make_og.py`.
 
 ### Cinematic auto-play (story cards)
@@ -176,9 +176,8 @@ People can heart a design (list, design page). `GET /api/favorites/` returns the
 
 Staff accounts (`is_staff=True`, set in Django admin or the shell) see an **Admin** link in the header, which opens `/admin` on the frontend (not Django's own `/admin/` on the backend host).
 
-- **Cards**: show or hide each design, switch its sound on or off, pick its default song and icon (speaker, cassette, note), set its token price. Hidden designs leave the Designs page; cards already made keep working. With sound off, the card plays nothing and the editor hides "Music and voice".
-- **Audio**: upload songs, set a token cost per song (0 = free; charged once when the card is published), switch songs on or off, and set the voice-note and own-song add-on prices.
-- **Bundles**: create, edit, hide or delete the token bundles people buy (tokens, KES price charged, USD price shown abroad). A bundle that has been bought can only be switched off. There are no subscriptions: people buy a bundle, and buy another when they run out.
+- **Cards**: show or hide each design, switch its sound on or off, pick its default song and icon (speaker, cassette, note), set its price in KES (and optionally USD). Hidden designs leave the Designs page; cards already made keep working. With sound off, the card plays nothing and the editor hides "Music and voice".
+- **Audio**: upload songs, switch songs on or off. Songs and voice notes are included in the card's price.
 
 After pulling these changes run `python manage.py migrate`.
 
@@ -209,13 +208,13 @@ Built from photos in `frontend/public/pack/party-barrel/` (code in `frontend/src
 
 ## Users tab (admin)
 
-Admin page → **Users** lists everyone who has signed up, shows who is online now (active in the last 5 minutes), and lets staff open a person to **give tokens, take some back or clear them**. Staff-only API: `GET /api/admin/users/`, `GET /api/admin/users/<id>/`, `POST /api/admin/users/<id>/tokens/` (`action`: add, remove or clear, plus `amount`). Adds `User.last_seen`, so run `python manage.py migrate` after unzipping.
+Admin page → **Users** lists everyone who has signed up, shows who is online now (active in the last 5 minutes), and lets staff open a person to see their payments. Staff-only API: `GET /api/admin/users/`, `GET /api/admin/users/<id>/`. Adds `User.last_seen`, so run `python manage.py migrate` after unzipping.
 
 ## Prices by country (KES in Kenya, USD elsewhere)
 
 Everyone is **charged in KES** (the only currency the Paystack account takes). Visitors outside Kenya are *shown* the USD price, with "Charged as KES X at checkout" under it. Their bank converts the KES charge.
 
-- Set the KES price (charged) and the USD price (shown abroad) on each bundle in Admin → Bundles. If a USD price is empty it is worked out from `USD_KES_RATE` (default 129) in `backend/.env`.
+- Set the KES price (charged) and the USD price (shown abroad) on each design in Admin → Cards. If a USD price is empty it is worked out from `USD_KES_RATE` (default 129) in `backend/.env`.
 - Country comes from the host's country header (Cloudflare's `CF-IPCountry`, plus CloudFront, Vercel and similar). If the host sends none, the app's browser time zone is used (Africa/Nairobi means Kenya). Unknown means USD.
 - `GET /api/wallet/region/` returns `{country, currency}`. Payments store what the customer saw (`shown_amount`, `shown_currency`) and `country`.
 - Run `python manage.py migrate`.
@@ -225,18 +224,19 @@ Everyone is **charged in KES** (the only currency the Paystack account takes). V
 
 - **Forgot password:** `/forgot-password` emails a one-hour link to `/reset-password`. The answer is the same whether or not the email has an account. Suspended accounts get no email. Limit: 10 requests an hour per IP.
 - **Email through Brevo:** in `backend/.env` set `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` (the **support** sender, used for admin emails and notices) and `BREVO_SENDER_NAME`. For password resets and other account mail set `BREVO_ACCOUNTS_EMAIL` (and optionally `BREVO_ACCOUNTS_NAME`), a second sender such as `accounts@yourdomain.com`; if it is empty, the support sender is used. Both addresses must be verified in Brevo → Senders. It uses Brevo's HTTPS API, so it works on hosts that block SMTP. Without a key, nothing is sent and the link is printed in the server log (handy for local testing). Also make sure `FRONTEND_URL` is your real site, since it is used in the email link.
-- **Account page** (`/account`): change password, and delete the account (password plus a tick box). Deleting removes cards, uploaded files (also from R2), tokens, plans and favourites. Admin accounts can't delete themselves there.
+- **Account page** (`/account`): change password, and delete the account (password plus a tick box). Deleting removes cards, uploaded files (also from R2) and favourites. Admin accounts can't delete themselves there.
 - **Admin → Users:** *Suspend / Reactivate* (suspended people are logged out and can't log in, and are told why) and *Delete permanently* (type their email to confirm). You can't suspend or delete yourself, and only a superuser can touch another admin. New "Suspended" filter and count.
 - **Payments are kept** when an account is deleted: the row stays with the email saved on it (`Payment.user_email`). Run `python manage.py migrate`.
 
-## Tokens expire after 30 days
+## Pay per card
 
-Every batch of tokens (bought, a welcome gift, a refund, an admin grant) runs out `TOKEN_EXPIRY_DAYS` (default 30, set in `backend/.env`) after it was given. Spending always uses the batch that expires first. Expired tokens are taken off the wallet and show in the history as "Expired". It happens automatically when a wallet is opened or the admin Users list loads, so no scheduler is needed; `python manage.py expire_tokens` is there if you prefer a daily cron. The wallet page shows when the next tokens expire. Tokens people already hold when you deploy get 30 days from that day. Run `python manage.py migrate`.
+There are no tokens, bundles or subscriptions. Every design has a **price in KES** (Admin → Cards, with an optional USD price). People in Kenya are shown KES and everyone else USD, worked out from the rate in Admin → Settings unless you typed one; the charge is always in KES.
 
-
-## Plans were removed
-
-There are no subscriptions any more, only token bundles. People buy a bundle and buy another when their tokens run out. `python manage.py migrate` drops the old plan tables; past payments keep their label (for example "Monthly plan") in the payment history.
+- You pay **once per card, when you send it**. Voice notes and your own music are included. The sender picks how long it stays open from the lengths you set in **Admin → Durations** (starters: 3 days, 2 weeks, 1 month, 1 year; each has an extra KES price added to the design's price, 0 = included, one is pre-selected). It can be edited and re-sent freely meanwhile. If no lengths exist, the number of days in Admin → Settings is used.
+- When time runs out the share link shows "This card has expired" (HTTP 410) and the owner sees "Expired. Renew" in My cards; paying again (pick a length) opens it for another period. The free card covers the design's price; a longer length still costs its extra.
+- **Free cards per account** (Admin → Settings, default 1): the first card is free on any design.
+- Flow: `POST /api/cards/<slug>/publish/` answers `402 {payment_required, checkout}` when payment is due; the editor then calls `POST /api/wallet/payments/initialize/ {card: slug}`, opens Paystack, and `GET /api/wallet/payments/verify/<reference>/` (or the webhook) puts the card live. Paystack's full-page return address is `/pay/return`.
+- `python manage.py migrate` converts old token costs to starting prices (tokens × KES 50) and **deletes the token, wallet and bundle tables**. Set real prices in Admin → Cards.
 
 ## Support email (Admin → Settings)
 
@@ -248,7 +248,7 @@ The app is a single-page React app, so `pnpm build` ends with `node scripts/prer
 - Set `VITE_SITE_URL` (your public address, no trailing slash) before building. Without it the sitemap and canonical links are skipped.
 - The build reads the designs and Terms from the API, so the backend must be running and reachable at build time (`PRERENDER_API_URL`, or `VITE_API_URL`). If it is not, the build still finishes but the design pages are left out and says so.
 - Rebuild and redeploy after you add designs or edit the Terms, so the sitemap and static pages stay current. Visitors always see the live Terms.
-- Private pages (`/cards`, `/wallet`, `/admin`, `/account`, shared card links `/c/...`) are marked `noindex` and listed as disallowed in `robots.txt`.
+- Private pages (`/cards`, `/pay`, `/admin`, `/account`, shared card links `/c/...`) are marked `noindex` and listed as disallowed in `robots.txt`.
 - Submit `<VITE_SITE_URL>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 ## Terms and Conditions (Admin → Terms)
@@ -257,14 +257,11 @@ The app is a single-page React app, so `pnpm build` ends with `node scripts/prer
 ## Landing page sample (Admin → Settings)
 The "Open a sample" button on the home page opens the design you choose in **Admin → Settings → Landing page sample**. Hidden designs fall back to Velvet Rose. After pulling this update run `python manage.py migrate`.
 
-## Card durations and the dollar rate (Admin)
-- **Admin → Durations**: the lengths of time a card can stay live (for example 3 days, 1 week, 1 month, 3 months) and the tokens each costs. Four starters are added by `migrate`; edit, add or switch them off. People pick one when they first publish, and the cost is added to the design's price (set a design's cost to 0 in Cards if time should be the only price).
-- When time runs out the share link shows "This card has expired" (HTTP 410) and the owner sees "Expired. Renew" in My cards. **Renew / Add time** (`POST /api/cards/<slug>/extend/`) charges tokens and adds the time to whatever is left. Cards published before this update never expire.
-- **Admin → Settings → US dollar rate**: KES per USD, used for any bundle with no USD price typed. The `USD_KES_RATE` env value is only the first value.
-- Run `python manage.py migrate` after unzipping.
+## The dollar rate (Admin)
+- **Admin → Settings → US dollar rate**: KES per USD, used for any design with no USD price typed. The `USD_KES_RATE` env value is only the first value.
 
 ## Paying in a popup
-Buying tokens now opens Paystack's checkout as a popup over the Tokens page (no redirect). It is opened with the access code the server already gets from Paystack, so only `PAYSTACK_SECRET_KEY` is needed. When the popup reports success the page asks the server to confirm the payment with Paystack, then shows "tokens added" with a button back to the card being edited. If the popup script cannot load (blocked or offline), it falls back to the old full-page Paystack checkout, and `/wallet/return` still handles that case. Keep the webhook set up in Paystack so a payment is credited even if the person closes the tab.
+Paying opens Paystack's checkout as a popup over the editor (no redirect). It is opened with the access code the server already gets from Paystack, so only `PAYSTACK_SECRET_KEY` is needed. When the popup reports success the page asks the server to confirm the payment with Paystack, then goes to the card's share page. If the popup is blocked, the full-page checkout is used and returns to `/pay/return`.
 
 ## Payment methods by country
 When a payment starts, the server tells Paystack which ways to pay to offer (`channels`): **M-Pesa/mobile money and card in Kenya, card only everywhere else**. The country comes from the same signal as the prices (Cloudflare's `CF-IPCountry` header, else the browser time zone), so people shown KES get M-Pesa and people shown USD get the card form. Overseas cards are charged in KES, and your Paystack account must allow international cards for that to work.
@@ -321,7 +318,7 @@ Every email (password reset, admin emails, custom-request notices) uses one layo
 
 ## What a deploy does to your data
 
-`migrate` runs on every deploy and adds any starter **designs** that are missing. It adds the starter **bundles and music only on a brand-new database**, so bundles you rename or delete and tracks you remove in the admin stay that way. If that step fails (for example R2 is not set up yet) the deploy still finishes and a warning is logged; run `python manage.py seed_dearly --missing-only` once storage works.
+`migrate` runs on every deploy and adds any starter **designs** that are missing. It adds the starter **music only on a brand-new database**, so tracks you remove in the admin stay that way. If that step fails (for example R2 is not set up yet) the deploy still finishes and a warning is logged; run `python manage.py seed_dearly --missing-only` once storage works.
 
 ## Rate limits and visitor addresses
 

@@ -19,8 +19,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const NewCardPage = lazy(() => import('./pages/NewCardPage'));
 const EditorPage = lazy(() => import('./pages/EditorPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
-const WalletPage = lazy(() => import('./pages/WalletPage'));
-const WalletReturnPage = lazy(() => import('./pages/WalletReturnPage'));
+const PayReturnPage = lazy(() => import('./pages/PayReturnPage'));
 const CustomDesignPage = lazy(() => import('./pages/CustomDesignPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
@@ -74,8 +73,8 @@ export default function App() {
               <Route path="/cards/:slug/edit" element={guard(<EditorPage />)} />
               <Route path="/cards/:slug/share" element={guard(<SharePage />)} />
               <Route path="/admin" element={<RequireStaff><AdminPage /></RequireStaff>} />
-              <Route path="/wallet" element={guard(<WalletPage />)} />
-              <Route path="/wallet/return" element={guard(<WalletReturnPage />)} />
+              <Route path="/pay/return" element={guard(<PayReturnPage />)} />
+              <Route path="/wallet/*" element={<Navigate to="/cards" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

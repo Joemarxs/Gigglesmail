@@ -1,3 +1,4 @@
+import { shownPrice } from '../lib/api';
 import type { CardTemplateInfo } from '../lib/types';
 import { PACK_INK } from '../templates/packs';
 import { Bouquet, FlowerDefs, type PaletteKey } from '../templates/shared/flowers';
@@ -48,11 +49,10 @@ export function Stamp({ template, size = 'md' }: { template: CardTemplateInfo; s
     <div className="stamp" style={{ ['--perf' as string]: big ? '8px' : '6px' }}>
       <div className="relative overflow-hidden aspect-[4/5]" style={{ background: template.paper, color: bq ? bq.ink : obj ? obj.ink : look.ink }}>
         {/* denomination: what it costs to send */}
-        <div className="absolute top-3 right-3 text-right leading-none" aria-label={`${template.token_cost} tokens`}>
-          <span className={`block font-display font-extrabold ${big ? 'text-5xl' : 'text-4xl'}`} style={{ fontVariationSettings: "'wdth' 75" }}>
-            {template.token_cost}
+        <div className="absolute top-3 right-3 text-right leading-none" aria-label={shownPrice(template)}>
+          <span className={`block font-display font-extrabold ${big ? 'text-3xl' : 'text-2xl'}`} style={{ fontVariationSettings: "'wdth' 75" }}>
+            {shownPrice(template)}
           </span>
-          <span className="block text-[11px] font-semibold opacity-80 mt-0.5">tokens</span>
         </div>
         <span className="absolute top-3 left-3 text-[11px] font-semibold opacity-80">{template.category_name}</span>
 

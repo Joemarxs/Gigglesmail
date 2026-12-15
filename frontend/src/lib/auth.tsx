@@ -10,7 +10,6 @@ interface AuthState {
   loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => void;
   refreshUser: () => Promise<void>;
-  setBalance: (balance: number) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -62,12 +61,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (refresh) api('/auth/logout/', { method: 'POST', body: { refresh }, auth: false }).catch(() => {});   // cancels the token on the server
     tokens.clear(); setUser(null);
   }, []);
-  const setBalance = useCallback((balance: number) => {
-    setUser((u) => (u ? { ...u, token_balance: balance } : u));
-  }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, loginWithGoogle, logout, refreshUser, setBalance }),
-    [user, loading, login, register, loginWithGoogle, logout, refreshUser, setBalance]);
+  const value = useMemo(() => ({ user, loading, login, register, loginWithGoogle, logout, refreshUser }),
+    [user, loading, login, register, loginWithGoogle, logout, refreshUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -14,7 +14,7 @@ def revoke_sessions(user):
 
 @transaction.atomic
 def delete_user(user):
-    """Remove an account for good: their cards, uploaded files, wallet and favourites.
+    """Remove an account for good: their cards, uploaded files and favourites.
     Payment records stay (without the link to the account) because they are financial records."""
     for asset in list(user.media.all()):
         try:

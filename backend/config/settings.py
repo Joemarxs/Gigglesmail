@@ -213,12 +213,9 @@ PASSWORD_RESET_TIMEOUT = 60 * 60   # reset links work for one hour
 # This rate is only used to show a USD price for anything that has no USD price set by an admin.
 USD_KES_RATE = float(env("USD_KES_RATE", "129"))
 
-# --- Card token economy ---
-# Tokens run out this many days after they are given (bought, a gift, a refund, ...)
-TOKEN_EXPIRY_DAYS = int(env("TOKEN_EXPIRY_DAYS", "30"))
-WELCOME_TOKENS = int(env("WELCOME_TOKENS", "2"))
-VOICE_NOTE_TOKEN_COST = int(env("VOICE_NOTE_TOKEN_COST", "1"))
-CUSTOM_MUSIC_TOKEN_COST = int(env("CUSTOM_MUSIC_TOKEN_COST", "1"))
+# --- Card prices ---
+# Each design's price is set in Admin → Cards. How long a paid card stays open, and how many free cards
+# each account gets, are set in Admin → Prices. Nothing about them lives here.
 
 # Upload limits (bytes)
 MAX_PHOTO_BYTES = 6 * 1024 * 1024

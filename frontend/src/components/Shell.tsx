@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Logo } from './Logo';
-import { TokenChip, buttonClass } from './ui';
+import { buttonClass } from './ui';
 import { useAuth } from '../lib/auth';
 import { useSite } from '../lib/site';
 
@@ -35,7 +35,6 @@ export function Shell() {
           <div className="hidden md:flex items-center gap-3">
             {user ? (
               <>
-                <Link to="/wallet" aria-label="Your tokens"><TokenChip value={user.token_balance} /></Link>
                 <Link to="/account" className={`text-sm ${dark ? 'text-white/70 hover:text-white' : 'text-ink-soft hover:text-ink'}`}>Account</Link>
                 <button onClick={() => { logout(); navigate('/'); }} className={`text-sm ${dark ? 'text-white/70 hover:text-white' : 'text-ink-soft hover:text-ink'}`}>Log out</button>
               </>
@@ -55,7 +54,6 @@ export function Shell() {
             {links}
             {user ? (
               <>
-                <NavLink to="/wallet" className={navLink} onClick={() => setOpen(false)}>Tokens: {user.token_balance}</NavLink>
                 <NavLink to="/account" className={navLink} onClick={() => setOpen(false)}>Account</NavLink>
                 <button onClick={() => { logout(); setOpen(false); navigate('/'); }} className={`text-left px-3 py-2 ${dark ? 'text-white/70' : 'text-ink-soft'}`}>Log out</button>
               </>
@@ -81,7 +79,6 @@ export function Shell() {
             <div className="flex flex-col gap-2">
               <Link to="/designs" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Cards</Link>
               <Link to="/custom" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Custom design</Link>
-              <Link to="/wallet" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Buy tokens</Link>
             </div>
             <div className="flex flex-col gap-2">
               <Link to="/cards" className={dark ? 'hover:text-white' : 'hover:text-ink'}>My cards</Link>

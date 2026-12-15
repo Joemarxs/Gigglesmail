@@ -5,9 +5,9 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useDocumentTitle } from '../lib/hooks';
 import type { Card } from '../lib/types';
-import { ButtonLink, Notice, Spinner, TokenChip } from '../components/ui';
+import { ButtonLink, Notice, Spinner } from '../components/ui';
 import { NightPage, PageTitle } from '../components/Night';
-import { RenewCard, timeLeft } from '../components/Duration';
+import { timeLeft } from '../lib/cardTime';
 
 function when(iso: string) {
   return new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -19,7 +19,6 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const [cards, setCards] = useState<Card[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [renewing, setRenewing] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<Card[]>('/cards/').then(setCards).catch((e) => setError(e.message));
@@ -52,7 +51,6 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle title="My cards" note={user ? `hello, ${user.display_name || user.email.split('@')[0]}` : undefined} />
         <div className="flex items-center gap-3">
-          {user && <Link to="/wallet"><TokenChip value={user.token_balance} /></Link>}
           <ButtonLink to="/designs">New card</ButtonLink>
         </div>
       </div>
@@ -92,14 +90,13 @@ export default function DashboardPage() {
               <div className="flex items-center gap-4 sm:gap-5 text-sm">
                 {card.status === 'published' ? (
                   timeLeft(card)?.expired ? (
-                    <button onClick={() => setRenewing(renewing === card.slug ? null : card.slug)} className="inline-flex items-center gap-1.5 font-semibold text-stamp hover:underline">
+                    <Link to={`/cards/${card.slug}/edit`} className="inline-flex items-center gap-1.5 font-semibold text-stamp hover:underline">
                       <span className="w-2 h-2 rounded-full bg-stamp" /> Expired. Renew
-                    </button>
+                    </Link>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                       <span className="w-2 h-2 rounded-full bg-emerald-500" /> Live
                       {timeLeft(card) && <span className="font-normal text-ink-soft">, {timeLeft(card)!.text}</span>}
-                      {timeLeft(card)?.soon && <button onClick={() => setRenewing(renewing === card.slug ? null : card.slug)} className="ml-1 font-semibold text-post underline">Add time</button>}
                     </span>
                   )
                 ) : (
@@ -115,11 +112,6 @@ export default function DashboardPage() {
                   <button onClick={() => remove(card)} className="p-2 rounded-md hover:bg-stamp-tint text-stamp" aria-label="Delete" title="Delete"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
-              {renewing === card.slug && (
-                <div className="sm:basis-full border-t border-airmail-line pt-4">
-                  <RenewCard card={card} onRenewed={() => { setRenewing(null); load(); }} />
-                </div>
-              )}
             </li>
           ))}
         </ul>

@@ -8,7 +8,10 @@ import type { FieldSection, TemplateDefinition } from './registry';
 export interface CardManifest {
   name: string;
   category: string;
-  tokenCost: number;
+  /** Starting price in KES. Optional: you can set the real price in Admin → Cards after syncing. */
+  price?: number;
+  /** Old packs only; used to pick a starting price (tokenCost × 50) when no price is given. */
+  tokenCost?: number;
   accent: string;
   paper: string;
   tagline: string;
@@ -40,7 +43,7 @@ export function checkManifest(key: string, m: CardManifest): string[] {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) bad.push('the folder name must be lowercase words joined by dashes');
   for (const f of ['name', 'tagline', 'opensWith'] as const) if (!m[f] || typeof m[f] !== 'string') bad.push(`"${f}" is missing`);
   if (m.category && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(m.category)) bad.push('"category" must be the lowercase slug of a category from Admin → Categories, like "birthday" or "baby-shower"');
-  if (!Number.isInteger(m.tokenCost) || m.tokenCost < 1) bad.push('"tokenCost" must be a whole number of 1 or more');
+  if (m.price !== undefined && (!Number.isInteger(m.price) || m.price < 0)) bad.push('"price" must be a whole number of shillings, 0 or more');
   for (const c of ['accent', 'paper'] as const) if (!/^#[0-9a-fA-F]{6}$/.test(m[c] || '')) bad.push(`"${c}" must be a hex colour like #C9A96E`);
   if (!m.demo || typeof m.demo !== 'object') bad.push('"demo" (sample words) is missing');
   if (!Array.isArray(m.sections) || !m.sections.length) bad.push('"sections" (the editor form) is missing');
@@ -59,7 +62,7 @@ const expandHelp = (sections: FieldSection[]): FieldSection[] => sections.map((s
 export const PACKS: Record<string, TemplateDefinition> = {};
 export const PACK_INK: Record<string, string> = {};
 /** Catalogue details for every pack, used by the admin "sync new cards" button. */
-export const PACK_CATALOGUE: Array<{ key: string; name: string; category: string; token_cost: number; accent: string; paper: string; tagline: string; description: string; sort_order: number; is_new: boolean; supports_photos: boolean }> = [];
+export const PACK_CATALOGUE: Array<{ key: string; name: string; category: string; price: number; accent: string; paper: string; tagline: string; description: string; sort_order: number; is_new: boolean; supports_photos: boolean }> = [];
 
 for (const [path, m] of Object.entries(manifests)) {
   const key = keyOf(path);
@@ -70,6 +73,6 @@ for (const [path, m] of Object.entries(manifests)) {
     component: lazy(components[`../cards/${key}/Card.tsx`]) as TemplateDefinition['component'],
   };
   PACK_INK[key] = m.objectInk || m.accent;   // every pack has a thumbnail picture, so it always fills its tile on the designs page
-  PACK_CATALOGUE.push({ key, name: m.name, category: m.category, token_cost: m.tokenCost, accent: m.accent, paper: m.paper, tagline: m.tagline,
+  PACK_CATALOGUE.push({ key, name: m.name, category: m.category, price: m.price ?? (m.tokenCost ? m.tokenCost * 50 : 150), accent: m.accent, paper: m.paper, tagline: m.tagline,
     description: m.description || '', sort_order: m.sortOrder ?? 50, is_new: !!m.isNew, supports_photos: !!m.supportsPhotos });
 }

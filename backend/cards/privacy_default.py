@@ -12,14 +12,14 @@ This policy explains what Giggles Mail collects, why, who helps us run the servi
 
 - **Your account:** your email address, your name, and your password (stored only as a one-way scrambled value, never as readable text). If you sign in with Google, Google gives us your name and email address. We never see your Google password.
 - **Your cards:** the messages, photos, voice notes and music choices you add to a card, and the names you type for recipients.
-- **Payments:** when you buy tokens, Paystack takes the payment. We keep the amount, the date, the status and a payment reference. We never see or store your full card or mobile money details.
+- **Payments:** when you pay for a card, Paystack takes the payment. We keep the amount, the date, the status and a payment reference. We never see or store your full card or mobile money details.
 - **Custom design requests:** what you write in the request and the WhatsApp number or username you give us so we can reach you.
 - **Basic usage information:** when you last used the site while signed in, how many times a card was opened, your approximate country (worked out from your connection, only to show prices in the right currency), and technical logs such as your IP address, which our hosting uses for security and to limit abuse.
 
 ## 2. How we use it
 
 - To run your account and make, store and show your cards to the people you share the link with.
-- To sell and deliver tokens and keep a record of payments.
+- To sell and deliver cards and keep a record of payments.
 - To send emails you need, such as password resets, and messages from us about the service.
 - To keep the site safe, fix problems and stop abuse.
 
@@ -51,7 +51,7 @@ We do not use advertising or tracking cookies. Your browser keeps a sign-in toke
 
 ## 7. How long we keep it
 
-- Your account and cards stay until you delete them or delete your account. Deleting your account permanently removes your cards, uploads and tokens.
+- Your account and cards stay until you delete them or delete your account. Deleting your account permanently removes your cards and uploads.
 - We may keep payment records, without your cards or uploads, for as long as accounting and the law require.
 - Card links stop working when the card expires or is deleted.
 

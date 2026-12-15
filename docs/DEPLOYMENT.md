@@ -30,7 +30,7 @@ Follow `docs/DEPLOY_CLOUDFLARE.md` (build settings, the `VITE_*` variables, doma
 
 ## 4. After the first deploy: a 10 minute check
 - Open `https://yourdomain.com`, sign up, and confirm you receive no errors.
-- Buy the smallest bundle with a real card or M-Pesa. Tokens should appear and the payment shows under Tokens → Payments.
+- Make a second card (the first is free) and pay for it with a real card or M-Pesa. The card should go live and the payment shows in Admin → Users.
 - Publish a card, open its link on your phone and in a private window.
 - Visit `https://yourdomain.com/sitemap.xml` and `https://yourdomain.com/robots.txt`, then submit the sitemap in Google Search Console.
 - Admin → Settings: set the support email. Admin → Terms: replace the starter text (have it reviewed).

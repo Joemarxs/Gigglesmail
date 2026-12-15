@@ -7,7 +7,7 @@ from accounts.models import AdminEmail, User
 from cards.models import SiteSettings
 
 
-@override_settings(WELCOME_TOKENS=0, FRONTEND_URL="https://gigglesmail.com")
+@override_settings(FRONTEND_URL="https://gigglesmail.com")
 class AdminEmailTests(TestCase):
     def setUp(self):
         self.staff = User.objects.create_user("boss@x.com", "kadi-nzuri-2027", is_staff=True, display_name="Boss Person")

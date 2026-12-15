@@ -8,12 +8,11 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from cards.models import Card, CardTemplate
-from wallet.models import Payment, TokenPackage
+from wallet.models import Payment
 
 PW = "kadi-nzuri-2027"
 
 
-@override_settings(WELCOME_TOKENS=0)
 class AccountLifecycleTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -40,8 +39,7 @@ class AccountLifecycleTests(TestCase):
         c = self.as_user(self.user)
         self.assertEqual(c.post("/api/auth/account/delete/", {"password": "wrong"}, format="json").status_code, 400)
         self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
-        pack = TokenPackage.objects.create(name="S", tokens=5, price=250)
-        Payment.objects.create(user=self.user, package=pack, tokens=5, amount=250)
+        Payment.objects.create(user=self.user, label="Velvet Rose", amount=150)
         self.assertEqual(c.post("/api/auth/account/delete/", {"password": PW}, format="json").status_code, 204)
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
         p = Payment.objects.get()            # the payment record is kept
@@ -132,69 +130,3 @@ class AccountLifecycleTests(TestCase):
         self.assertEqual([u["email"] for u in data["results"]], ["amani@x.com"])
         self.assertEqual(data["stats"]["suspended"], 1)
 
-
-@override_settings(WELCOME_TOKENS=0, TOKEN_EXPIRY_DAYS=30)
-class TokenExpiryTests(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user("amani@x.com", PW)
-
-    def test_unused_tokens_expire_after_a_month(self):
-        from datetime import timedelta
-
-        from django.utils import timezone
-
-        from wallet.models import TokenLot, TokenTransaction
-        from wallet.services import credit, get_wallet
-        credit(self.user, 10, TokenTransaction.Kind.PURCHASE, "bought")
-        self.assertEqual(get_wallet(self.user).balance, 10)
-        lot = TokenLot.objects.get()
-        self.assertAlmostEqual((lot.expires_at - timezone.now()).days, 29, delta=1)
-        TokenLot.objects.update(expires_at=timezone.now() - timedelta(minutes=1))   # a month goes by
-        self.assertEqual(get_wallet(self.user).balance, 0)
-        last = TokenTransaction.objects.first()
-        self.assertEqual((last.kind, last.amount, last.balance_after), ("expired", -10, 0))
-        self.assertEqual(get_wallet(self.user).balance, 0)   # and only once
-
-    def test_spending_uses_the_batch_that_expires_first_and_expiry_only_takes_what_is_left(self):
-        from datetime import timedelta
-
-        from django.utils import timezone
-
-        from wallet.models import TokenLot, TokenTransaction
-        from wallet.services import InsufficientTokens, credit, get_wallet, spend
-        credit(self.user, 5, TokenTransaction.Kind.PURCHASE, "old")
-        TokenLot.objects.update(expires_at=timezone.now() + timedelta(days=2))
-        credit(self.user, 5, TokenTransaction.Kind.PURCHASE, "new")
-        spend(self.user, 3, "card")                                   # comes out of the old batch
-        self.assertEqual(list(TokenLot.objects.order_by("expires_at").values_list("remaining", flat=True)), [2, 5])
-        TokenLot.objects.filter(remaining=2).update(expires_at=timezone.now() - timedelta(seconds=1))
-        self.assertEqual(get_wallet(self.user).balance, 5)            # only the 2 left in the old batch expired
-        spend(self.user, 5, "card")
-        with self.assertRaises(InsufficientTokens):
-            spend(self.user, 1, "card")
-
-    def test_expired_tokens_cannot_be_spent_and_the_wallet_api_lists_what_is_expiring(self):
-        from datetime import timedelta
-
-        from django.utils import timezone
-
-        from wallet.models import TokenLot, TokenTransaction
-        from wallet.services import credit
-        credit(self.user, 4, TokenTransaction.Kind.PURCHASE, "bought")
-        c = APIClient()
-        c.force_authenticate(self.user)
-        data = c.get("/api/wallet/").data
-        self.assertEqual((data["balance"], data["expiry_days"], data["expiring"][0]["tokens"]), (4, 30, 4))
-        TokenLot.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
-        self.assertEqual(c.get("/api/auth/me/").data["token_balance"], 0)
-
-    def test_admin_clearing_tokens_empties_the_batches_too(self):
-        from wallet.models import TokenLot, TokenTransaction
-        from wallet.services import credit, get_wallet
-        staff = User.objects.create_user("boss@x.com", PW, is_staff=True)
-        credit(self.user, 7, TokenTransaction.Kind.PURCHASE, "bought")
-        c = APIClient()
-        c.force_authenticate(staff)
-        c.post(f"/api/admin/users/{self.user.id}/tokens/", {"action": "clear"}, format="json")
-        self.assertEqual(get_wallet(self.user).balance, 0)
-        self.assertEqual(sum(TokenLot.objects.values_list("remaining", flat=True)), 0)

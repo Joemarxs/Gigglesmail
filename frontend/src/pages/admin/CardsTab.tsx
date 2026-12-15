@@ -6,7 +6,7 @@ import { PACK_CATALOGUE } from '../../templates/packs';
 import { Heading, Toggle, adminInput, panel, useAdminList } from './shared';
 
 interface Row {
-  key: string; name: string; category: string; extra_categories: string[]; token_cost: number; is_active: boolean; is_new: boolean; sort_order: number;
+  key: string; name: string; category: string; extra_categories: string[]; price_kes: number; price_usd: string | null; is_active: boolean; is_new: boolean; sort_order: number;
   audio_enabled: boolean; default_track: number | null; default_track_title: string | null; default_music_youtube: string; default_music_icon: MusicIcon; card_count: number;
   [k: string]: unknown;
 }
@@ -135,12 +135,17 @@ export function CardsTab() {
               </div>
             </div>
 
-            <label className="lg:col-span-3 flex items-center gap-2 text-sm text-white/70 -mt-1">
-              Costs
-              <input type="number" min={0} max={50} className={`${adminInput} w-20`} defaultValue={r.token_cost} aria-label={`Tokens to send ${r.name}`}
-                onBlur={(e) => { const v = Math.max(0, Math.min(50, Math.floor(Number(e.target.value) || 0))); e.target.value = String(v); if (v !== r.token_cost) patch(r, { token_cost: v }); }} />
-              tokens to send
-            </label>
+            <div className="lg:col-span-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/70 -mt-1">
+              <label className="flex items-center gap-2">Price KES
+                <input type="number" min={0} max={1000000} className={`${adminInput} w-28`} defaultValue={r.price_kes} aria-label={`Price in KES for ${r.name}`}
+                  onBlur={(e) => { const v = Math.max(0, Math.min(1000000, Math.floor(Number(e.target.value) || 0))); e.target.value = String(v); if (v !== r.price_kes) patch(r, { price_kes: v }); }} />
+              </label>
+              <label className="flex items-center gap-2">Price USD
+                <input type="number" min={0} step="0.01" className={`${adminInput} w-24`} defaultValue={r.price_usd ?? ''} placeholder="auto" aria-label={`Price in US dollars for ${r.name}`}
+                  onBlur={(e) => { const raw = e.target.value.trim(); if (raw !== (r.price_usd ?? '')) patch(r, { price_usd: raw === '' ? null : raw }); }} />
+              </label>
+              <span className="text-xs text-white/45">People in Kenya see KES. Everyone else sees USD (worked out from the rate in Settings unless you type one) and is charged the KES price.</span>
+            </div>
           </li>
         ))}
         {shown.length === 0 && <li className="text-white/60 py-8 text-center">Nothing matches.</li>}

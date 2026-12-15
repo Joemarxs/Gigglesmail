@@ -20,7 +20,7 @@ function newCard(key) {
   mkdirSync(dir, { recursive: true });
   mkdirSync(join(publicDir, 'pack', key), { recursive: true });
   const manifest = {
-    name: titleCase(key), category: 'surprise', tokenCost: 3, accent: '#C9A96E', paper: '#FFF8F0', sortOrder: 50, isNew: true, supportsPhotos: false,
+    name: titleCase(key), category: 'surprise', price: 150, accent: '#C9A96E', paper: '#FFF8F0', sortOrder: 50, isNew: true, supportsPhotos: false,
     tagline: 'One line that sells the card.',
     description: 'Two sentences about what the person sees and taps.',
     objectInk: '#5A3320',
@@ -91,7 +91,7 @@ function check() {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) problems.push('the folder name must be lowercase words joined by dashes');
       for (const f of ['name', 'tagline', 'opensWith']) if (!m[f]) problems.push(`"${f}" is missing`);
       if (m.category && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(m.category)) problems.push('"category" must be the lowercase slug of a category from Admin → Categories, like "birthday" or "baby-shower"');
-      if (!Number.isInteger(m.tokenCost) || m.tokenCost < 1) problems.push('"tokenCost" must be a whole number of 1 or more');
+      if (m.price !== undefined && (!Number.isInteger(m.price) || m.price < 0)) problems.push('"price" must be a whole number of shillings, 0 or more');
       for (const c of ['accent', 'paper']) if (!/^#[0-9a-fA-F]{6}$/.test(m[c] || '')) problems.push(`"${c}" must be a hex colour like #C9A96E`);
       if (m.name && m.name.length > 60) problems.push('"name" is longer than 60 letters');
       if (m.tagline && m.tagline.length > 140) problems.push('"tagline" is longer than 140 letters');

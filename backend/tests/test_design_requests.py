@@ -12,7 +12,7 @@ BODY = {"occasion": "Wedding invitation", "recipient_name": "Amani & Zawadi", "b
         "needed_by": None, "budget": "$50", "contact": "@amani_designs"}
 
 
-@override_settings(WELCOME_TOKENS=0, FRONTEND_URL="https://gigglesmail.com")
+@override_settings(FRONTEND_URL="https://gigglesmail.com")
 class DesignRequestTests(TestCase):
     @classmethod
     def setUpTestData(cls):

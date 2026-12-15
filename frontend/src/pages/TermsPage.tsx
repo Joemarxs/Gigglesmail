@@ -13,7 +13,7 @@ export default function TermsPage() {
   useEffect(() => { api<{ text: string; updated_at: string | null }>('/terms/', { auth: false }).then(setData).catch((e) => setError(e.message)); }, []);
   useSeo({
     title: 'Terms and Conditions',
-    description: data ? plainText(data.text).replace(/^Terms and Conditions\s*/, '').slice(0, 200) : 'The terms for using Giggles Mail: accounts, tokens, payments and your cards.',
+    description: data ? plainText(data.text).replace(/^Terms and Conditions\s*/, '').slice(0, 200) : 'The terms for using Giggles Mail: accounts, payments and your cards.',
     path: '/terms',
   });
   return (

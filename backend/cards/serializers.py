@@ -4,7 +4,11 @@ import re
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import Card, CardDuration, CardTemplate, Category, CustomDesignRequest, MediaAsset, MusicTrack
+from wallet import region
+
+from .models import Card, CardTemplate, Category, CustomDesignRequest, MediaAsset, MusicTrack
+
+from .services import checkout_info
 
 MAX_CONTENT_BYTES = 100_000
 SAFE_URL_PREFIXES = ("https://", "http://", "/media/")
@@ -40,13 +44,10 @@ def _music_url(obj, request, public):
     mode = obj.music_mode
     if mode in ("none", "youtube") or not obj.template.audio_enabled:
         return None
-    paid_ok = (not public) or obj.is_paid(Card.ITEM_MUSIC)
-    if mode in ("upload", "auto") and obj.custom_music and paid_ok:
+    if mode in ("upload", "auto") and obj.custom_music:
         return absolute_url(request, obj.custom_music.file)
     track = obj.music_track
     if mode in ("library", "auto") and track:
-        if public and track.token_cost > 0 and not obj.is_paid(f"{Card.ITEM_TRACK_PREFIX}{track.id}"):
-            return None  # an unpaid premium song stays silent until its owner pays
         return absolute_url(request, track.file)
     default = obj.template.default_track
     if mode == "auto" and default and default.is_active:
@@ -86,12 +87,26 @@ class SoundRulesMixin:
 class CardTemplateSerializer(serializers.ModelSerializer):
     default_music_url = serializers.SerializerMethodField()
     category_name = serializers.SerializerMethodField()
+    price = serializers.IntegerField(source="price_kes", read_only=True)
+    currency = serializers.CharField(read_only=True)
+    display_price = serializers.SerializerMethodField()
+    display_currency = serializers.SerializerMethodField()
     categories = serializers.ListField(source="category_slugs", child=serializers.CharField(), read_only=True)
 
     class Meta:
         model = CardTemplate
-        fields = ("key", "name", "tagline", "description", "category", "categories", "token_cost", "accent", "paper",
+        fields = ("key", "name", "tagline", "description", "category", "categories", "price", "currency", "display_price", "display_currency", "accent", "paper",
                   "supports_photos", "is_new", "audio_enabled", "default_music_icon", "default_music_url", "default_music_youtube", "category_name")
+
+    def _shown(self, obj):
+        request = self.context.get("request")
+        return region.shown_price(obj, request) if request is not None else (obj.price_kes, "KES")
+
+    def get_display_price(self, obj):
+        return float(self._shown(obj)[0])
+
+    def get_display_currency(self, obj):
+        return self._shown(obj)[1]
 
     def get_category_name(self, obj):
         names = self.context.get("_category_names")
@@ -109,7 +124,7 @@ class MusicTrackSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MusicTrack
-        fields = ("id", "title", "artist", "mood", "url", "token_cost")
+        fields = ("id", "title", "artist", "mood", "url")
 
     def get_url(self, obj):
         return absolute_url(self.context.get("request"), obj.file)
@@ -135,10 +150,8 @@ class CardSerializer(SoundRulesMixin, serializers.ModelSerializer):
         queryset=MediaAsset.objects.filter(kind=MediaAsset.Kind.VOICE), allow_null=True, required=False)
     custom_music = serializers.PrimaryKeyRelatedField(
         queryset=MediaAsset.objects.filter(kind=MediaAsset.Kind.MUSIC), allow_null=True, required=False)
-    duration = serializers.PrimaryKeyRelatedField(
-        queryset=CardDuration.objects.filter(is_active=True), allow_null=True, required=False)
     is_expired = serializers.BooleanField(read_only=True)
-    pending_charges = serializers.SerializerMethodField()
+    checkout = serializers.SerializerMethodField()
     music_url = serializers.SerializerMethodField()
     voice_url = serializers.SerializerMethodField()
     custom_music_url = serializers.SerializerMethodField()
@@ -151,9 +164,9 @@ class CardSerializer(SoundRulesMixin, serializers.ModelSerializer):
             "id", "slug", "title", "recipient_name", "template", "template_detail", "content",
             "music_track", "custom_music", "voice_note", "voice_delay_seconds", "qr_style",
             "music_mode", "music_youtube", "music_volume", "music_icon",
-            "status", "paid_items", "pending_charges", "views",
+            "status", "paid_items", "checkout", "views",
             "music_url", "voice_url", "custom_music_url", "card_url", "share_url",
-            "created_at", "updated_at", "published_at", "duration", "expires_at", "is_expired",
+            "created_at", "updated_at", "published_at", "expires_at", "is_expired",
         )
         read_only_fields = ("slug", "status", "paid_items", "views", "created_at", "updated_at", "published_at", "expires_at")
 
@@ -197,12 +210,11 @@ class CardSerializer(SoundRulesMixin, serializers.ModelSerializer):
         if self.instance and "template" in attrs and attrs["template"] != self.instance.template \
                 and self.instance.is_paid(Card.ITEM_TEMPLATE):
             raise serializers.ValidationError({"template": "A published card can't switch templates. Start a new card."})
-        if self.instance and self.instance.published_at and "duration" in attrs and attrs["duration"] != self.instance.duration:
-            raise serializers.ValidationError({"duration": "A published card's time is extended with Renew, not changed."})
         return attrs
 
-    def get_pending_charges(self, obj):
-        return obj.pending_charges()
+    def get_checkout(self, obj):
+        request = self.context.get("request")
+        return checkout_info(obj, request) if request is not None else None
 
     def get_music_url(self, obj):
         return _music_url(obj, self.context.get("request"), public=False)
@@ -236,7 +248,7 @@ class PublicCardSerializer(SoundRulesMixin, serializers.ModelSerializer):
         return _music_url(obj, self.context.get("request"), public=True)
 
     def get_voice_url(self, obj):
-        if obj.voice_note and obj.is_paid(Card.ITEM_VOICE):
+        if obj.voice_note:
             return absolute_url(self.context.get("request"), obj.voice_note.file)
         return None
 
@@ -253,13 +265,3 @@ class CustomDesignRequestSerializer(serializers.ModelSerializer):
         if len(value) < 3:
             raise serializers.ValidationError("Enter a WhatsApp number, phone number or WhatsApp username we can reach you on.")
         return value
-
-
-class DurationSerializer(serializers.ModelSerializer):
-    """What the owner sees when choosing how long a card stays live."""
-    label = serializers.CharField(read_only=True)
-    tokens = serializers.IntegerField(source="token_cost", read_only=True)
-
-    class Meta:
-        model = CardDuration
-        fields = ("id", "label", "days", "tokens")

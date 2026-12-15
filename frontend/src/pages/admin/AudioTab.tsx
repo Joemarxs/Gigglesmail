@@ -4,33 +4,9 @@ import { api } from '../../lib/api';
 import { Button, Notice } from '../../components/ui';
 import { Heading, Toggle, adminInput, panel, useAdminList } from './shared';
 
-interface Track { id: number; title: string; artist: string; mood: string; token_cost: number; is_active: boolean; sort_order: number; license_note: string; url: string; [k: string]: unknown }
+interface Track { id: number; title: string; artist: string; mood: string; is_active: boolean; sort_order: number; license_note: string; url: string; [k: string]: unknown }
 
 const MOODS = ['romantic', 'birthday', 'upbeat', 'calm', 'playful', 'gospel', 'wedding', 'christmas'];
-
-function Prices() {
-  const [v, setV] = useState<{ voice_note_cost: number; custom_music_cost: number } | null>(null);
-  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  if (!v) { api<NonNullable<typeof v>>('/admin/prices/').then(setV).catch(() => {}); return null; }
-  const save = async () => {
-    try { setV(await api('/admin/prices/', { method: 'PATCH', body: v })); setMsg({ tone: 'success', text: 'Prices saved.' }); }
-    catch (e) { setMsg({ tone: 'error', text: (e as Error).message }); }
-  };
-  const num = (k: 'voice_note_cost' | 'custom_music_cost') => (
-    <input type="number" min={0} max={1000} className={`${adminInput} w-24`} value={v[k]} onChange={(e) => setV({ ...v, [k]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
-  );
-  return (
-    <div className={`${panel} p-4 mb-8`}>
-      <p className="font-semibold mb-3">Add-ons on every card</p>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
-        <label className="flex items-center gap-2">Voice note {num('voice_note_cost')} tokens</label>
-        <label className="flex items-center gap-2">Their own song {num('custom_music_cost')} tokens</label>
-        <Button size="sm" onClick={save}>Save prices</Button>
-      </div>
-      {msg && <div className="mt-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
-    </div>
-  );
-}
 
 export function AudioTab() {
   const { items, setItems, error, setError, reload } = useAdminList<Track>('/admin/tracks/');
@@ -63,8 +39,7 @@ export function AudioTab() {
 
   return (
     <div>
-      <Heading note="Cards can use these songs. A cost of 0 makes a song free; anything above that is charged to the card owner once, when they publish.">Audio</Heading>
-      <Prices />
+      <Heading note="Songs people can pick for their cards. They are included in the card's price.">Audio</Heading>
       {error && <div className="mb-4"><Notice tone="error">{error}</Notice></div>}
 
       <div className="flex items-center justify-between mb-3">
@@ -77,7 +52,6 @@ export function AudioTab() {
           <input name="title" required maxLength={80} placeholder="Title" className={adminInput} aria-label="Title" />
           <input name="artist" maxLength={80} placeholder="Artist" className={adminInput} aria-label="Artist" />
           <select name="mood" className={adminInput} defaultValue="romantic" aria-label="Mood">{MOODS.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-          <input name="token_cost" type="number" min={0} max={50} defaultValue={0} className={adminInput} aria-label="Cost in tokens" placeholder="Cost in tokens" />
           <input name="license_note" maxLength={200} placeholder="Where it's licensed from (you must be allowed to share it)" className={`${adminInput} sm:col-span-2`} aria-label="License note" />
           <input name="file" type="file" required accept="audio/*,.mp3,.m4a,.ogg,.aac,.wav" className="text-sm sm:col-span-2" aria-label="Audio file" />
           <div className="sm:col-span-2"><Button type="submit" busy={busy}>Upload song</Button></div>
@@ -96,11 +70,6 @@ export function AudioTab() {
                 <p className="font-semibold truncate">{t.title}</p>
                 <p className="text-xs text-white/50 capitalize">{t.artist ? `${t.artist} · ` : ''}{t.mood}</p>
               </div>
-              <label className="flex items-center gap-2 text-sm text-white/70">Costs
-                <input type="number" min={0} max={50} className={`${adminInput} w-20`} defaultValue={t.token_cost} aria-label={`Tokens for ${t.title}`}
-                  onBlur={(e) => { const v = Math.max(0, Math.min(50, Math.floor(Number(e.target.value) || 0))); e.target.value = String(v); if (v !== t.token_cost) patch(t, { token_cost: v }); }} />
-                tokens
-              </label>
               <label className="flex items-center gap-2 text-sm"><Toggle on={t.is_active} label={`Offer ${t.title}`} onChange={(v) => patch(t, { is_active: v })} /> {t.is_active ? 'Offered' : 'Off'}</label>
             </li>
           ))}
