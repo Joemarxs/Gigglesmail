@@ -1,0 +1,160 @@
+{
+  "name": "The Golden Thread",
+  "category": "wedding",
+  "tokenCost": 8,
+  "accent": "#8A6D2F",
+  "paper": "#F3EDE1",
+  "sortOrder": 40,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A wedding invitation that sews itself.",
+  "description": "A golden needle stitches your initials together and embroidered flowers bloom around your names.",
+  "objectInk": "#5C4418",
+  "opensWith": "watching the golden thread sew",
+  "sections": [
+    {
+      "title": "The couple",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Guest name",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "bride",
+          "label": "First name",
+          "max": 24
+        },
+        {
+          "kind": "text",
+          "key": "groom",
+          "label": "Second name",
+          "max": 24
+        },
+        {
+          "kind": "textarea",
+          "key": "welcome",
+          "label": "Invitation words",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "title": "The day",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "dateText",
+          "label": "Date, as written",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "dateISO",
+          "label": "Date for countdown (YYYY-MM-DD)",
+          "max": 10
+        },
+        {
+          "kind": "text",
+          "key": "venue",
+          "label": "Venue",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "address",
+          "label": "Address",
+          "max": 120
+        },
+        {
+          "kind": "text",
+          "key": "mapLink",
+          "label": "Map link",
+          "max": 300
+        },
+        {
+          "kind": "objectList",
+          "key": "programme",
+          "label": "Programme",
+          "itemLabel": "Moment",
+          "max": 6,
+          "fields": [
+            {
+              "key": "time",
+              "label": "Time",
+              "kind": "text"
+            },
+            {
+              "key": "what",
+              "label": "What happens",
+              "kind": "text"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "key": "dressCode",
+          "label": "Dress code",
+          "max": 80
+        }
+      ]
+    },
+    {
+      "title": "Photos and replies",
+      "fields": [
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "Photos of the couple",
+          "max": 8,
+          "help": "Add the first person first, then the second. Any others go in the gallery."
+        },
+        {
+          "kind": "text",
+          "key": "rsvpPhone",
+          "label": "WhatsApp number for replies, with country code",
+          "max": 20
+        },
+        {
+          "kind": "text",
+          "key": "rsvpBy",
+          "label": "Reply by",
+          "max": 40
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "bride": "Zawadi",
+    "groom": "Baraka",
+    "welcome": "With our families, we would love you to be there when we tie the knot.",
+    "dateText": "Saturday, 12 June 2027",
+    "dateISO": "2027-06-12",
+    "venue": "The Olive Garden",
+    "address": "Karen, Nairobi",
+    "mapLink": "https://maps.google.com/?q=Karen+Nairobi",
+    "programme": [
+      {
+        "time": "2:00 pm",
+        "what": "Ceremony"
+      },
+      {
+        "time": "4:00 pm",
+        "what": "Photos and drinks"
+      },
+      {
+        "time": "6:00 pm",
+        "what": "Dinner and dancing"
+      }
+    ],
+    "dressCode": "Ivory, sage and a touch of gold",
+    "photos": [],
+    "rsvpPhone": "254700000000",
+    "rsvpBy": "1 May 2027"
+  }
+}

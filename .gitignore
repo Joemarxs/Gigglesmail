@@ -1,0 +1,70 @@
+# Python virtual environments, whatever the folder is called
+venv/
+.venv/
+env/
+ENV/
+virtualenv/
+*/venv/
+**/site-packages/
+pyvenv.cfg
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript
+node_modules/
+dist/
+.wrangler/
+.vite/
+*.tsbuildinfo
+.pnpm-store/
+
+# Secrets and local data. Only the .example files are meant to be in git.
+.env
+.env.*
+!.env.example
+.dev.vars
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.pem
+*.key
+
+# Generated, uploaded or local-only
+backend/media/
+backend/staticfiles/
+*.log
+*.zip
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Card media lives in Cloudflare R2 (and in gigglesmail-cards-backup.zip), not in git.
+# Card SOURCE code (frontend/src/cards, frontend/src/templates) is NOT ignored: the build needs it.
+# frontend/public/og-default.png, favicons and robots.txt stay in git on purpose.
+frontend/public/audio/
+frontend/public/birthday-cake/
+frontend/public/bouquets/
+frontend/public/films/
+frontend/public/gift-box/
+frontend/public/globe/
+frontend/public/icons/
+frontend/public/landing/
+frontend/public/music-box/
+frontend/public/pack/
+frontend/public/papers/
+frontend/public/qr-frames/
+frontend/public/thumbs/
+frontend/public/treasure/
+frontend/public/designs-art/

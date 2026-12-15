@@ -1,0 +1,111 @@
+{
+  "name": "Vintage Radio",
+  "category": "love",
+  "tokenCost": 3,
+  "accent": "#B5692E",
+  "paper": "#E9E6E0",
+  "sortOrder": 15,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "A wooden radio you tune to your song and your voice.",
+  "description": "Switch on a real walnut radio, turn the dial through the static and find your song or your voice note. The volume and tuning knobs work, and your messages are pinned beneath it.",
+  "objectInk": "#FFE3B0",
+  "opensWith": "switching the radio on and tuning the dial",
+  "defaultMusic": "/audio/christmas-default.mp3",
+  "sections": [
+    {
+      "title": "The radio",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Who is it for?",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "title",
+          "label": "Title",
+          "max": 50
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before it is on",
+          "max": 50
+        },
+        {
+          "kind": "text",
+          "key": "musicLabel",
+          "label": "Name of the music station",
+          "max": 30,
+          "help": "Shown on the dial when the music is tuned in. The music is the song you pick in the music step."
+        },
+        {
+          "kind": "text",
+          "key": "voiceLabel",
+          "label": "Name of the voice station",
+          "max": 30,
+          "help": "Shown on the dial when your voice note is tuned in. Record or upload it in the voice note step."
+        }
+      ]
+    },
+    {
+      "title": "Messages",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "messagesTitle",
+          "label": "Heading",
+          "max": 50
+        },
+        {
+          "kind": "textList",
+          "key": "messages",
+          "label": "Messages",
+          "itemLabel": "Message",
+          "max": 12,
+          "rows": 3,
+          "help": "$markup"
+        },
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "title": "Tune in, Amani",
+    "sealHint": "tap the radio to switch it on",
+    "musicLabel": "Our song",
+    "voiceLabel": "A message for you",
+    "messagesTitle": "Notes left by the radio",
+    "messages": [
+      "I heard this song and thought of you before I thought of anything else.",
+      "Turn the dial slowly. Somewhere between the static there is a message just for you.",
+      "No matter how far the signal travels, it always finds its way back home.",
+      "Keep the volume up. Some things are worth hearing twice."
+    ],
+    "closing": "Always on your frequency,",
+    "signature": "Wanjiru"
+  }
+}

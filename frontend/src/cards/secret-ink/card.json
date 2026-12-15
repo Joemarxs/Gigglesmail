@@ -1,0 +1,99 @@
+{
+  "name": "Secret Ink",
+  "category": "love",
+  "tokenCost": 4,
+  "accent": "#1F2A4A",
+  "paper": "#EFE3CC",
+  "sortOrder": 50,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "A blank letter that only candlelight can read.",
+  "description": "Break the moon seal and pull out an empty page. Drag a candle under it and the hidden handwriting appears.",
+  "objectInk": "#F6E7C8",
+  "opensWith": "breaking the moon seal",
+  "sections": [
+    {
+      "title": "The envelope",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Who is it for?",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "candleHint",
+          "label": "Hint for the candle",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The hidden letter",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "opening",
+          "label": "Opening line",
+          "max": 60
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Paragraphs",
+          "itemLabel": "Paragraph",
+          "max": 6,
+          "rows": 4,
+          "help": "$markup"
+        },
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 120
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "sealHint": "break the moon seal",
+    "candleHint": "Drag me onto the paper to reveal",
+    "opening": "Dear Amani,",
+    "paragraphs": [
+      "Some things are too soft to say in daylight, so I hid them here for you.",
+      "You make ordinary evenings feel like **the best part** of my life."
+    ],
+    "closing": "Always yours,",
+    "signature": "Wanjiru",
+    "ps": "P.S. Keep this one close to the flame."
+  }
+}

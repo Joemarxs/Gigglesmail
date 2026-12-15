@@ -1,0 +1,93 @@
+{
+  "name": "Wax Seal Letter",
+  "category": "love",
+  "tokenCost": 3,
+  "accent": "#8E1B2B",
+  "paper": "#EFE3CC",
+  "sortOrder": 16,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "A sealed envelope that opens into a handwritten letter.",
+  "description": "A cream envelope sits on a lamp-lit desk among flowers. Tap the red wax seal, it cracks, the flap lifts and a folded letter slides out and unfolds with your words.",
+  "objectInk": "#F6E7C8",
+  "opensWith": "tapping the wax seal",
+  "sections": [
+    {
+      "title": "The envelope",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Who is it for?",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The letter",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "opening",
+          "label": "Opening line",
+          "max": 60
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Paragraphs",
+          "itemLabel": "Paragraph",
+          "max": 6,
+          "rows": 4,
+          "help": "$markup"
+        },
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 140
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "sealHint": "tap the wax seal to open",
+    "opening": "Dear Amani,",
+    "paragraphs": [
+      "I wrote this by lamplight, the old way, because some things deserve more than a quick message.",
+      "You are the first person I want to tell good news to and the last person I want to say goodnight to. Thank you for being **exactly** who you are.",
+      "Keep this letter somewhere safe. Read it on the days that feel heavy, and remember how loved you are."
+    ],
+    "closing": "Forever yours,",
+    "signature": "Wanjiru",
+    "ps": "P.S. The flowers are for you too."
+  }
+}

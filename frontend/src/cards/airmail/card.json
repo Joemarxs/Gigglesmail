@@ -1,0 +1,106 @@
+{
+  "name": "Airmail Letter",
+  "category": "love",
+  "tokenCost": 3,
+  "accent": "#B5352F",
+  "paper": "#EAF3FA",
+  "sortOrder": 17,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "Tear the strip off an airmail envelope and a letter flies out.",
+  "description": "A red-and-blue airmail envelope floats in a sky of drifting clouds. Pull the perforated strip, a paper plane takes off, and a folded letter slides out and unfolds, stamped and postmarked, with your words.",
+  "objectInk": "#17325C",
+  "opensWith": "pulling the tear strip",
+  "sections": [
+    {
+      "title": "The envelope",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Who is it for?",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 50
+        },
+        {
+          "kind": "select",
+          "key": "stamp",
+          "label": "Stamp on the letter",
+          "options": [
+            { "value": "bird", "label": "Songbird" },
+            { "value": "flower", "label": "Wild rose" },
+            { "value": "lighthouse", "label": "Lighthouse" },
+            { "value": "heart", "label": "Heart" }
+          ],
+          "help": "A postmark is stamped over it when the letter opens."
+        }
+      ]
+    },
+    {
+      "title": "The letter",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "opening",
+          "label": "Opening line",
+          "max": 60
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Paragraphs",
+          "itemLabel": "Paragraph",
+          "max": 6,
+          "rows": 4,
+          "help": "$markup"
+        },
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 140
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "sealHint": "pull the red and blue strip to open",
+    "stamp": "bird",
+    "opening": "Dearest Amani,",
+    "paragraphs": [
+      "This letter has crossed a few clouds to find you, so I hope it arrives with a little altitude still in it.",
+      "Wherever you are today, I want you to know I am thinking of you. The distance is real, but it has never once felt like **enough** to keep us apart.",
+      "Keep the stamp. Read the letter twice. And look up at the sky when it is blue, I will be doing the same."
+    ],
+    "closing": "Yours, near or far,",
+    "signature": "Wanjiru",
+    "ps": "P.S. The plane was my idea."
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "name": "Party Barrel",
+  "category": "birthday",
+  "tokenCost": 3,
+  "accent": "#FF7A59",
+  "paper": "#FFE3B8",
+  "sortOrder": 11,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "Tap the barrel three times and it pops confetti.",
+  "description": "A wooden barrel with its lid on tight. Three taps shake it, the lid flies off, balloons rise and the birthday message appears.",
+  "objectInk": "#B0381A",
+  "opensWith": "three taps on the barrel",
+  "sections": [
+    {
+      "title": "The barrel",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Who is it for?",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "headline",
+          "label": "Headline after the pop",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "age",
+          "label": "Number on the badge",
+          "max": 3,
+          "help": "Their age, or leave it as any short number or word."
+        },
+        {
+          "kind": "select",
+          "key": "palette",
+          "label": "Party colours",
+          "options": [
+            {
+              "value": "party",
+              "label": "Rainbow party"
+            },
+            {
+              "value": "pinkgold",
+              "label": "Pink and gold"
+            },
+            {
+              "value": "bluesilver",
+              "label": "Blue and silver"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint under the barrel",
+          "max": 40
+        }
+      ]
+    },
+    {
+      "title": "Message",
+      "fields": [
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Paragraphs",
+          "itemLabel": "Paragraph",
+          "max": 6,
+          "rows": 4,
+          "help": "$markup"
+        },
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "wishesTitle",
+          "label": "Wishes title",
+          "max": 50
+        },
+        {
+          "kind": "textList",
+          "key": "wishes",
+          "label": "Party wishes",
+          "itemLabel": "Wish",
+          "max": 8,
+          "rows": 1
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Neema",
+    "sender": "Your crew",
+    "headline": "Happy Birthday, Neema!",
+    "age": "30",
+    "sealHint": "tap the barrel 3 times",
+    "palette": "party",
+    "paragraphs": [
+      "We rolled out the barrel, popped the lid and let the party out. Today is yours, and the whole crew is cheering.",
+      "Thank you for being the person who makes every room louder, kinder and more fun. Here is to another year of you."
+    ],
+    "wishesTitle": "Party wishes",
+    "wishes": [
+      "More laughter than you can carry",
+      "Cake for breakfast, at least once",
+      "Adventures with the people you love",
+      "Every dream getting closer"
+    ],
+    "closing": "Cheers from all of us,",
+    "signature": "Your crew"
+  }
+}

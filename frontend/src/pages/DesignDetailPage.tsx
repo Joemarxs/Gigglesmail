@@ -1,0 +1,75 @@
+import { HeartButton } from '../components/HeartButton';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Maximize2 } from 'lucide-react';
+import { PhoneFrame } from '../components/PhoneFrame';
+import { NightPage, Paper } from '../components/Night';
+import { ButtonLink, Spinner } from '../components/ui';
+import { useTemplates } from '../lib/hooks';
+import { siteUrl, useSeo } from '../lib/seo';
+import { getTemplate } from '../templates/registry';
+
+export default function DesignDetailPage() {
+  const { key = '' } = useParams();
+  const { templates } = useTemplates();
+  const info = templates?.find((t) => t.key === key);
+  const def = getTemplate(key);
+  useSeo({
+    title: info ? `${info.name} digital card` : 'Design',
+    description: info ? `${info.name}: ${info.tagline}. ${info.description}`.replace(/\s+/g, ' ').slice(0, 300) : undefined,
+    path: info ? `/designs/${key}` : undefined,
+    image: info ? `/thumbs/${key}.png` : undefined,
+    noindex: !!templates && !info,
+    jsonLd: info ? [
+      { '@context': 'https://schema.org', '@type': 'WebPage', name: `${info.name} digital card`, description: info.tagline, url: `${siteUrl()}/designs/${key}`, image: `${siteUrl()}/thumbs/${key}.png` },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl() + '/' },
+        { '@type': 'ListItem', position: 2, name: 'Designs', item: `${siteUrl()}/designs` },
+        { '@type': 'ListItem', position: 3, name: info.name, item: `${siteUrl()}/designs/${key}` },
+      ] },
+    ] : undefined,
+  });
+
+  if (!templates) return <NightPage><Spinner /></NightPage>;
+  if (!info || !def) {
+    return (
+      <NightPage>
+        <div className="relative max-w-xl mx-auto px-6 py-24 text-center">
+          <h1 className="font-serif-elegant italic font-semibold text-5xl">That design doesn't exist</h1>
+          <Link to="/designs" className="text-[#F4C77E] font-semibold underline mt-5 inline-block">See all designs</Link>
+        </div>
+      </NightPage>
+    );
+  }
+
+  return (
+    <NightPage>
+      <div aria-hidden className="absolute -left-20 top-10 w-[70vmin] h-[70vmin] rounded-full blur-[100px] opacity-30" style={{ backgroundColor: info.accent }} />
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10">
+        <Link to="/designs" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
+          <ArrowLeft className="w-4 h-4" /> All designs
+        </Link>
+        <div className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-12 lg:gap-20 mt-8 items-start">
+          <PhoneFrame src={`/demo/${key}?chrome=0`} title={`${info.name} sample`} className="w-full max-w-[320px] mx-auto" />
+          <div className="max-w-xl">
+            <h1 className="font-serif-elegant italic font-semibold text-[clamp(44px,7vw,76px)] leading-[0.95]">{info.name}</h1>
+            <p className="font-hand text-3xl text-[#F4C77E] mt-3 leading-tight">{info.tagline}</p>
+            <p className="text-white/75 mt-6 leading-relaxed text-lg">{info.description}</p>
+            <Paper className="mt-8 px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-4" tilt={-0.8}>
+              <div className="flex items-center gap-3">
+                <img src="/landing/token.webp" alt="" className="w-14 h-14 object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,.35)]" />
+                <div><p className="text-sm text-ink-faint">Costs to send</p><p className="font-display text-2xl font-bold leading-tight">{info.token_cost} tokens</p></div>
+              </div>
+              <div className="min-w-[10rem] flex-1"><p className="text-sm text-ink-faint">Opens by</p><p className="font-semibold leading-snug">{def.opensWith}</p></div>
+            </Paper>
+            <p className="text-sm text-white/55 mt-4">Try the sample on the left: it plays music once you open it. Every word in it can be changed.</p>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <ButtonLink to={`/cards/new?template=${key}`} size="lg">Use this design</ButtonLink>
+              <ButtonLink to={`/demo/${key}`} target="_blank" variant="outline" size="lg" className="!text-white !border-white/40 hover:!bg-white/10"><Maximize2 className="w-4 h-4" /> Full screen</ButtonLink>
+              <HeartButton templateKey={key} name={info.name} className="!w-12 !h-12 border border-white/40 hover:bg-white/10" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </NightPage>
+  );
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Gingerbread House",
+  "category": "christmas",
+  "tokenCost": 4,
+  "accent": "#B8662E",
+  "paper": "#F6EBD2",
+  "sortOrder": 50,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "Knock on a glowing gingerbread house and a tiny baker steps out with your letter.",
+  "description": "A gingerbread house glows under the northern lights while snow falls. Tap it to knock: the candy door swings open, sparkles fly, and a little gingerbread man carries out a scroll that unrolls into your message.",
+  "objectInk": "#1F2F55",
+  "opensWith": "knocking on the door",
+  "sections": [
+    {
+      "title": "The house",
+      "fields": [
+        { "kind": "text", "key": "recipient", "label": "Who is it for?", "max": 40, "renames": true, "help": "When you finish typing, the name is updated everywhere in the card." },
+        { "kind": "text", "key": "sender", "label": "From", "max": 40 },
+        { "kind": "text", "key": "sealHint", "label": "Hint before opening", "max": 40 }
+      ]
+    },
+    {
+      "title": "The letter",
+      "fields": [
+        { "kind": "text", "key": "opening", "label": "Opening line", "max": 60 },
+        { "kind": "textList", "key": "paragraphs", "label": "Paragraphs", "itemLabel": "Paragraph", "max": 6, "rows": 4, "help": "$markup" },
+        { "kind": "text", "key": "closing", "label": "Closing", "max": 60 },
+        { "kind": "text", "key": "signature", "label": "Signed", "max": 40 },
+        { "kind": "text", "key": "ps", "label": "P.S. (optional)", "max": 120 }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "sealHint": "knock on the door",
+    "opening": "Dear Amani,",
+    "paragraphs": [
+      "Something warm has been baking for you all season, and I could not wait for you to find it.",
+      "Thank you for being **exactly** who you are. This year was sweeter because you were in it.",
+      "I hope your house smells of cinnamon, your table is full, and your heart is even fuller."
+    ],
+    "closing": "Merry Christmas,",
+    "signature": "Wanjiru",
+    "ps": "P.S. Save me a gumdrop."
+  }
+}

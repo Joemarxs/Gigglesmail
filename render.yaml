@@ -1,0 +1,71 @@
+# Render Blueprint: New + -> Blueprint, pick this repository. Render asks for every value marked "sync: false".
+databases:
+  - name: gigglesmail-db
+    plan: basic-256mb          # Render's free database is deleted after 30 days, so use a paid one for real data
+    databaseName: gigglesmail
+    user: gigglesmail
+
+services:
+  - type: web
+    name: gigglesmail-api
+    runtime: python
+    rootDir: backend
+    plan: starter              # free web services go to sleep, which delays payment confirmations and sign-ins
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 --access-logfile -
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gigglesmail-db
+          property: connectionString
+      # The address of your site and API (no trailing slash)
+      - key: FRONTEND_URL            # https://yourdomain.com
+        sync: false
+      - key: BACKEND_PUBLIC_URL      # https://api.yourdomain.com  (or the https://....onrender.com address until you add a domain)
+        sync: false
+      - key: ALLOWED_HOSTS           # api.yourdomain.com
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS    # https://yourdomain.com
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS    # https://yourdomain.com,https://api.yourdomain.com
+        sync: false
+      - key: ADMIN_URL               # a private address for the Django admin, e.g. staff-9f3k/
+        sync: false
+      - key: ADMIN_EMAIL             # your account's email: it becomes admin on the next deploy (sign up first)
+        sync: false
+      # Payments, sign-in and email
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL        # support sender: admin emails and notices, e.g. support@gigglesmail.com
+        sync: false
+      - key: BREVO_ACCOUNTS_EMAIL      # accounts sender: password resets and account mail, e.g. accounts@gigglesmail.com
+        sync: false
+      - key: BREVO_ACCOUNTS_NAME
+        value: Giggles Mail Accounts
+      - key: BEHIND_CLOUDFLARE         # "true" only if api.yourdomain.com is proxied (orange cloud); leave "false" for DNS only
+        value: "false"
+      # Uploaded photos and sounds live on Cloudflare R2 (the server's own disk is wiped on every deploy)
+      - key: USE_R2
+        value: "true"
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_PUBLIC_DOMAIN        # e.g. media.yourdomain.com (the public address of your media bucket; https:// is fine too)
+        sync: false

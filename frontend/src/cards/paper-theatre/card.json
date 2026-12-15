@@ -1,0 +1,86 @@
+{
+  "name": "Paper Theatre",
+  "category": "playful",
+  "tokenCost": 3,
+  "accent": "#C4443B",
+  "paper": "#F1E6D3",
+  "sortOrder": 18,
+  "isNew": true,
+  "supportsPhotos": false,
+  "tagline": "Pull the twine and a little paper theatre pops up.",
+  "description": "A kraft envelope tied shut with red and white baker's twine. Pull the twine, the flap opens, and a hand-torn paper stage unfolds layer by layer: a swinging moon, drifting clouds, a lit cottage, and curtains. Your note waits on handmade paper below.",
+  "objectInk": "#4A3426",
+  "opensWith": "pulling the twine",
+  "sections": [
+    {
+      "title": "The envelope",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Who is it for?",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The note",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "opening",
+          "label": "Opening line",
+          "max": 60
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Paragraphs",
+          "itemLabel": "Paragraph",
+          "max": 6,
+          "rows": 4,
+          "help": "$markup"
+        },
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 140
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sealHint": "pull the twine to open",
+    "opening": "Dear Amani,",
+    "paragraphs": [
+      "I made you a tiny theatre, because some things are too big to say out loud and fit better on a stage made of paper.",
+      "Every layer is torn by hand. The moon swings, the clouds drift, and somewhere in that cottage a light is always **on for you**.",
+      "Come in whenever you like. The door is open and the kettle is already warm."
+    ],
+    "closing": "With all my love,",
+    "signature": "Wanjiru",
+    "ps": "P.S. Watch the moon. It likes to be noticed."
+  }
+}
