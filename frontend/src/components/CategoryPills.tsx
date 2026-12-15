@@ -1,7 +1,7 @@
 /** The category buttons on the Cards page: one colour each, so they read as buttons you can press. */
 const PALETTE = [
   { bg: '#FF8FB1', soft: 'rgba(255,143,177,.16)', text: '#3A0A1C' },   // pink
-  { bg: '#FF5A6E', soft: 'rgba(255,90,110,.16)',  text: '#FFFFFF' },   // red
+  { bg: '#E0344B', soft: 'rgba(224,52,75,.16)',  text: '#FFFFFF' },   // red
   { bg: '#5AA9FF', soft: 'rgba(90,169,255,.16)',  text: '#071A33' },   // blue
   { bg: '#F2B544', soft: 'rgba(242,181,68,.16)',  text: '#2B1B00' },   // gold
   { bg: '#3DBE7A', soft: 'rgba(61,190,122,.16)',  text: '#04210F' },   // green
@@ -29,8 +29,8 @@ export function CategoryPills({ options, value, onChange }: { options: { key: st
           return (
             <li key={o.key} className="shrink-0">
               <button type="button" aria-pressed={on} onClick={() => onChange(o.key)}
-                style={on ? { background: c.bg, borderColor: c.bg, color: c.text, boxShadow: `0 6px 18px -6px ${c.bg}` } : { background: c.soft, borderColor: c.bg, color: c.bg }}
-                className="h-10 px-5 rounded-full text-[15px] font-semibold tracking-wide border-2 transition-all outline-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-white/60">
+                style={{ background: c.bg, color: c.text }}
+                className={`h-10 px-5 rounded-full text-[15px] font-bold tracking-wide transition-all outline-none focus-visible:ring-2 focus-visible:ring-white ${on ? 'ring-[3px] ring-white scale-105 shadow-[0_6px_16px_rgba(0,0,0,.45)]' : ''}`}>
                 {o.label}
               </button>
             </li>

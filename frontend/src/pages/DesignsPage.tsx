@@ -95,7 +95,7 @@ export default function DesignsPage() {
         </div>
       </div>
 
-      <div className="sticky top-[64px] z-30 py-3 bg-[#0A0F1E]/92 backdrop-blur border-y border-white/10">
+      <div className="sticky top-[64px] z-30 py-3 bg-[#0A0F1E] border-y border-white/10 shadow-[0_8px_16px_-10px_rgba(0,0,0,.8)]">
         <CategoryPills value={searching ? '' : wanted} onChange={(k) => { setQ(''); setOnlyFav(false); setCat(k); }} options={list.map((c) => ({ key: c.slug, label: c.name }))} />
       </div>
 
