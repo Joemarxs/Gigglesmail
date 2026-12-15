@@ -4,6 +4,17 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def clear_leftovers(apps, schema_editor):
+    """The old durations table was dropped in 0019. If a database still has a leftover table, column or type with those
+    names (a half-finished earlier deploy), remove it so the new table can be created."""
+    if schema_editor.connection.vendor != "postgresql":
+        return
+    with schema_editor.connection.cursor() as c:
+        c.execute("ALTER TABLE IF EXISTS cards_card DROP COLUMN IF EXISTS duration_id CASCADE")
+        c.execute("DROP TABLE IF EXISTS cards_cardduration CASCADE")
+        c.execute("DROP TYPE IF EXISTS cards_cardduration CASCADE")
+
+
 def starter_lengths(apps, schema_editor):
     """Four starting lengths. Change the prices in Admin → Durations."""
     CardDuration = apps.get_model("cards", "CardDuration")
@@ -20,6 +31,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(clear_leftovers, migrations.RunPython.noop),
         migrations.CreateModel(
             name="CardDuration",
             fields=[
