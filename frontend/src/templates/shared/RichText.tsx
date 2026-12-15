@@ -39,5 +39,5 @@ export function plainText(text: string) {
 }
 
 export function isSafeUrl(url?: string | null) {
-  return !!url && /^(https?:\/\/|\/media\/|blob:|data:image\/)/.test(url);
+  return !!url && /^(https?:\/\/|\/media\/|\/pack\/|blob:|data:image\/)/.test(url);
 }

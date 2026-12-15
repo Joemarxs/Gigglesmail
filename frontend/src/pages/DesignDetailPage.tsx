@@ -66,7 +66,7 @@ export default function DesignDetailPage() {
             <p className="text-sm text-white/55 mt-4">Try the sample card: it plays music once you open it. Every word in it can be changed.</p>
             <div className="flex flex-wrap gap-3 mt-8">
               <ButtonLink to={`/cards/new?template=${key}`} size="lg">Use this design</ButtonLink>
-              <ButtonLink to={`/demo/${key}`} target="_blank" variant="outline" size="lg" className="!text-white !border-white/40 hover:!bg-white/10"><Maximize2 className="w-4 h-4" /> View design</ButtonLink>
+              <ButtonLink to={`/demo/${key}`} target="_blank" variant="outline" size="lg" className="!text-white !border-white/40 hover:!bg-white/10"><Maximize2 className="w-4 h-4" /> View full design</ButtonLink>
               <HeartButton templateKey={key} name={info.name} className="!w-12 !h-12 border border-white/40 hover:bg-white/10" />
             </div>
           </div>

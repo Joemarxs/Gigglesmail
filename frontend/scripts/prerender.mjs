@@ -224,7 +224,7 @@ const csp = [
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
-  "frame-src 'self' https://checkout.paystack.com https://*.paystack.com https://accounts.google.com/gsi/ https://www.youtube-nocookie.com",
+  "frame-src 'self' https://checkout.paystack.com https://*.paystack.com https://accounts.google.com/gsi/ https://www.youtube-nocookie.com https://www.google.com https://maps.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
