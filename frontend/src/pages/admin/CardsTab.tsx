@@ -6,8 +6,8 @@ import { PACK_CATALOGUE } from '../../templates/packs';
 import { Heading, Toggle, adminInput, panel, useAdminList } from './shared';
 
 interface Row {
-  key: string; name: string; category: string; token_cost: number; is_active: boolean; is_new: boolean; sort_order: number;
-  audio_enabled: boolean; default_track: number | null; default_track_title: string | null; default_music_icon: MusicIcon; card_count: number;
+  key: string; name: string; category: string; extra_categories: string[]; token_cost: number; is_active: boolean; is_new: boolean; sort_order: number;
+  audio_enabled: boolean; default_track: number | null; default_track_title: string | null; default_music_youtube: string; default_music_icon: MusicIcon; card_count: number;
   [k: string]: unknown;
 }
 interface Track { id: number; title: string; mood: string; is_active: boolean; [k: string]: unknown }
@@ -92,6 +92,21 @@ export function CardsTab() {
                   {r.category && !(cats || []).some((c) => c.slug === r.category) && <option value={r.category}>{r.category}</option>}
                 </select>
               </label>
+              {(cats || []).filter((c) => c.slug !== r.category).length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-white/60" role="group" aria-label={`Also show ${r.name} under`}>
+                  <span>Also in</span>
+                  {(cats || []).filter((c) => c.slug !== r.category).map((c) => {
+                    const on = (r.extra_categories || []).includes(c.slug);
+                    return (
+                      <button key={c.id} type="button" aria-pressed={on}
+                        onClick={() => patch(r, { extra_categories: on ? r.extra_categories.filter((s) => s !== c.slug) : [...(r.extra_categories || []), c.slug] })}
+                        className={`h-7 px-2.5 rounded-full border text-xs font-semibold ${on ? 'bg-[#F4C77E] border-[#F4C77E] text-[#0A0F1E]' : 'border-white/25 text-white/70 hover:border-white/60'}`}>
+                        {on ? '✓ ' : '+ '}{c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-6">
@@ -105,6 +120,10 @@ export function CardsTab() {
                 <option value="">No default song</option>
                 {(tracks || []).map((t) => <option key={t.id} value={t.id}>{t.title}{t.is_active ? '' : ' (off)'}</option>)}
               </select>
+              <input className={`${adminInput} min-w-0 flex-1 basis-full`} type="url" inputMode="url" placeholder="Or paste a YouTube link to play instead of a song" aria-label={`Default YouTube link for ${r.name}`}
+                key={r.default_music_youtube} defaultValue={r.default_music_youtube} disabled={!r.audio_enabled}
+                onBlur={(e) => { const v = e.target.value.trim(); if (v !== (r.default_music_youtube || '')) patch(r, { default_music_youtube: v }); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
               <div className="flex gap-1" role="radiogroup" aria-label={`Sound icon for ${r.name}`}>
                 {MUSIC_ICONS.map((i) => (
                   <button key={i.id} type="button" role="radio" aria-checked={r.default_music_icon === i.id} aria-label={i.label} title={i.label} disabled={!r.audio_enabled}

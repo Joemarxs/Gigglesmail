@@ -86,11 +86,12 @@ class SoundRulesMixin:
 class CardTemplateSerializer(serializers.ModelSerializer):
     default_music_url = serializers.SerializerMethodField()
     category_name = serializers.SerializerMethodField()
+    categories = serializers.ListField(source="category_slugs", child=serializers.CharField(), read_only=True)
 
     class Meta:
         model = CardTemplate
-        fields = ("key", "name", "tagline", "description", "category", "token_cost", "accent", "paper",
-                  "supports_photos", "is_new", "audio_enabled", "default_music_icon", "default_music_url", "category_name")
+        fields = ("key", "name", "tagline", "description", "category", "categories", "token_cost", "accent", "paper",
+                  "supports_photos", "is_new", "audio_enabled", "default_music_icon", "default_music_url", "default_music_youtube", "category_name")
 
     def get_category_name(self, obj):
         names = self.context.get("_category_names")

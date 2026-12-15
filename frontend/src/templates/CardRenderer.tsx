@@ -23,7 +23,12 @@ export function CardRenderer({ card }: { card: RenderableCard }) {
   const { templates } = useTemplates();
   const admin = templates?.find((t) => t.key === card.template);
   const silent = admin?.audio_enabled === false;
-  const youtube = useMemo(() => (card.music_mode === 'youtube' ? parseYouTubeLink(card.music_youtube) : null), [card.music_mode, card.music_youtube]);
+  // the card's own YouTube link wins; otherwise the design's default YouTube link plays when the card has no music of its own
+  const youtube = useMemo(() => {
+    if (card.music_mode === 'youtube') return parseYouTubeLink(card.music_youtube);
+    const own = !!card.music_url || card.music_mode === 'none' || card.music_mode === 'library' || card.music_mode === 'upload';
+    return own ? null : parseYouTubeLink(admin?.default_music_youtube);
+  }, [card.music_mode, card.music_youtube, card.music_url, admin?.default_music_youtube]);
   if (!def) {
     return <div className="min-h-screen grid place-items-center p-8 text-center">This card's design isn't available.</div>;
   }

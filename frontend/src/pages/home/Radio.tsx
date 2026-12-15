@@ -71,8 +71,8 @@ export function Radio() {
   }, [sound, st.key]);
   useEffect(() => () => { audio.current?.pause(); }, []);
 
-  const picks = useMemo(() => (templates || []).filter((t) => t.category === st.key).slice(0, 3), [templates, st.key]);
-  const total = useMemo(() => (templates || []).filter((t) => t.category === st.key).length, [templates, st.key]);
+  const picks = useMemo(() => (templates || []).filter((t) => (t.categories || [t.category]).includes(st.key)).slice(0, 3), [templates, st.key]);
+  const total = useMemo(() => (templates || []).filter((t) => (t.categories || [t.category]).includes(st.key)).length, [templates, st.key]);
 
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
   const D = DIAL.r * 2;

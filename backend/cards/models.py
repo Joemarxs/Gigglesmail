@@ -38,6 +38,8 @@ class CardTemplate(models.Model):
     description = models.TextField(blank=True)
     category = models.CharField(max_length=40, blank=True, db_index=True,
                                 help_text="The slug of a Category (set in Admin → Categories). Empty means it only shows under All.")
+    extra_categories = models.JSONField(default=list, blank=True,
+                                        help_text="More category slugs this design also appears under (its main one is 'category').")
     token_cost = models.PositiveIntegerField(default=2)
     accent = models.CharField(max_length=7, default="#C9A96E", help_text="Hex colour used on the stamp tile")
     paper = models.CharField(max_length=7, default="#FFF8F0", help_text="Hex background used on the stamp tile")
@@ -48,11 +50,22 @@ class CardTemplate(models.Model):
     audio_enabled = models.BooleanField(default=True, help_text="Off: this design never plays sound and its editor hides the sound options")
     default_track = models.ForeignKey("MusicTrack", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                       help_text="Plays when the card has no music of its own")
+    default_music_youtube = models.CharField(max_length=200, blank=True,
+                                             help_text="A YouTube link that plays when the card has no music of its own. Used instead of the default song.")
     default_music_icon = models.CharField(max_length=12, default="speaker", choices=[
         ("speaker", "Speaker"), ("cassette", "Cassette"), ("note", "Music note")])
 
     class Meta:
         ordering = ("sort_order", "name")
+
+    @property
+    def category_slugs(self):
+        """Every category this design shows under: the main one first, then any extras (no repeats)."""
+        out = []
+        for slug in [self.category, *(self.extra_categories or [])]:
+            if slug and slug not in out:
+                out.append(slug)
+        return out
 
     def __str__(self):
         return self.name

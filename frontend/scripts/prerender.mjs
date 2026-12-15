@@ -88,7 +88,12 @@ function page({ path, title, description, body, image, jsonLd = [], noindex = fa
 const urls = [];
 const byCat = {};
 // Category names come from the admin (the API sends each design's category_name). Designs with no category are listed last.
-for (const t of templates) (byCat[t.category_name || ''] ||= []).push(t);
+const nameOf = Object.fromEntries(categoryList.map((c) => [c.slug, c.name]));
+// a design sits under every category it belongs to; the ones with none go last
+for (const t of templates) {
+  const names = (t.categories || []).map((s) => nameOf[s]).filter(Boolean);
+  for (const n of names.length ? names : [t.category_name || '']) (byCat[n] ||= []).push(t);
+}
 const cats = [...categoryList.map((c) => c.name).filter((n) => byCat[n]), ...Object.keys(byCat).filter((n) => n && !categoryList.some((c) => c.name === n))];
 const thumb = (t) => media(`/thumbs/${t.key}.png`);
 

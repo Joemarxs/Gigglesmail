@@ -14,6 +14,7 @@ export interface CardTemplateInfo {
   tagline: string;
   description: string;
   category: string;
+  categories: string[];
   /** The admin's name for the category (empty when the design has none) */
   category_name: string;
   token_cost: number;
@@ -24,6 +25,7 @@ export interface CardTemplateInfo {
   audio_enabled: boolean;
   default_music_icon: 'speaker' | 'cassette' | 'note';
   default_music_url: string | null;
+  default_music_youtube: string;
 }
 
 export interface MusicTrack {

@@ -15,6 +15,7 @@ from wallet.models import TokenPackage
 from django.utils.text import slugify
 
 from .models import CardDuration, CardTemplate, Category, CustomDesignRequest, MusicTrack, SiteSettings
+from .serializers import YOUTUBE_RE
 from .privacy_default import DEFAULT_PRIVACY
 from .terms_default import DEFAULT_TERMS
 from .views import sample_key
@@ -27,17 +28,37 @@ class AdminTemplateSerializer(serializers.ModelSerializer):
     default_track_title = serializers.CharField(source="default_track.title", default=None, read_only=True)
     card_count = serializers.IntegerField(read_only=True)
 
+    extra_categories = serializers.ListField(child=serializers.CharField(max_length=40), required=False, max_length=20)
+
     class Meta:
         model = CardTemplate
-        fields = ("key", "name", "category", "token_cost", "is_active", "is_new", "sort_order",
-                  "audio_enabled", "default_track", "default_track_title", "default_music_icon", "card_count")
+        fields = ("key", "name", "category", "extra_categories", "token_cost", "is_active", "is_new", "sort_order",
+                  "audio_enabled", "default_track", "default_track_title", "default_music_youtube", "default_music_icon", "card_count")
         read_only_fields = ("key", "name")
+
+    def validate_default_music_youtube(self, value):
+        value = (value or "").strip()
+        if value and not YOUTUBE_RE.match(value):
+            raise serializers.ValidationError("That doesn't look like a YouTube link.")
+        return value
 
     def validate_category(self, value):
         value = (value or "").strip()
         if value and not Category.objects.filter(slug=value).exists():
             raise serializers.ValidationError("That category doesn't exist. Add it in the Categories tab first.")
         return value
+
+    def validate_extra_categories(self, value):
+        slugs = []
+        for slug in value:
+            slug = (slug or "").strip()
+            if slug and slug not in slugs:
+                slugs.append(slug)
+        known = set(Category.objects.filter(slug__in=slugs).values_list("slug", flat=True))
+        missing = [s for s in slugs if s not in known]
+        if missing:
+            raise serializers.ValidationError("That category doesn't exist. Add it in the Categories tab first.")
+        return slugs
 
 
 class TemplateSyncItem(serializers.Serializer):
@@ -358,7 +379,10 @@ class AdminCategorySerializer(serializers.ModelSerializer):
 def _counted(qs=None):
     """Each category with how many designs sit in it (designs point at the slug, so this is counted by hand)."""
     rows = list(qs if qs is not None else Category.objects.all())
-    counts = dict(CardTemplate.objects.exclude(category="").values_list("category").annotate(n=Count("pk")))
+    counts = {}
+    for t in CardTemplate.objects.all():
+        for slug in t.category_slugs:
+            counts[slug] = counts.get(slug, 0) + 1
     for c in rows:
         c.card_count = counts.get(c.slug, 0)
     return rows
@@ -396,7 +420,16 @@ class AdminCategoryDetail(APIView):
 
     def delete(self, request, pk):
         cat = generics.get_object_or_404(Category, pk=pk)
-        moved = CardTemplate.objects.filter(category=cat.slug).update(category="")
+        moved = 0
+        for t in CardTemplate.objects.all():
+            if cat.slug not in t.category_slugs:
+                continue
+            rest = [x for x in t.category_slugs if x != cat.slug]
+            t.category = rest[0] if rest else ""
+            t.extra_categories = rest[1:]
+            t.save(update_fields=["category", "extra_categories"])
+            if not rest:
+                moved += 1
         cat.delete()
         return Response({"detail": "Deleted.", "uncategorised": moved})
 

@@ -24,6 +24,20 @@ class AdminPanelTests(TestCase):
         c.force_authenticate(user)
         return c, user
 
+    def test_default_youtube_link_is_validated_and_public(self):
+        staff, _ = self.login(True)
+        key = CardTemplate.objects.first().key
+        bad = staff.patch(f"/api/admin/templates/{key}/", {"default_music_youtube": "https://example.com/x"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        ok = staff.patch(f"/api/admin/templates/{key}/", {"default_music_youtube": " https://youtu.be/dQw4w9WgXcQ "}, format="json")
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.data["default_music_youtube"], "https://youtu.be/dQw4w9WgXcQ")
+        pub = APIClient().get("/api/templates/").data
+        row = next(t for t in (pub["results"] if isinstance(pub, dict) else pub) if t["key"] == key)
+        self.assertEqual(row["default_music_youtube"], "https://youtu.be/dQw4w9WgXcQ")
+        cleared = staff.patch(f"/api/admin/templates/{key}/", {"default_music_youtube": ""}, format="json")
+        self.assertEqual(cleared.data["default_music_youtube"], "")
+
     def test_only_staff_can_use_the_admin_api(self):
         c, _ = self.login(False)
         for url in ("/api/admin/templates/", "/api/admin/tracks/", "/api/admin/bundles/", "/api/admin/prices/"):

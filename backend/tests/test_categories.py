@@ -114,3 +114,35 @@ class MapCardsMigrationTests(TestCase):
         self.assertEqual(got["scratch-keep"], "playful")
         self.assertEqual(got["music-box"], "playful")
         self.assertEqual(got["golden-hour"], "")
+
+
+class MultiCategoryTests(TestCase):
+    def setUp(self):
+        CardTemplate.objects.all().delete()
+        Category.objects.all().delete()
+        self.birthday = Category.objects.create(name="Birthday", slug="birthday", sort_order=1)
+        self.love = Category.objects.create(name="Love", slug="love", sort_order=2)
+        self.card = CardTemplate.objects.create(key="both", name="Both", token_cost=1, accent="#112233", category="birthday", extra_categories=["love", "birthday", "love"])
+        staff = User.objects.create_user("s@x.com", "kadi-nzuri-2027", is_staff=True)
+        self.staff = APIClient(); self.staff.force_authenticate(staff)
+
+    def test_card_counts_and_public_list_under_every_category(self):
+        self.assertEqual(self.card.category_slugs, ["birthday", "love"])
+        cats = {c["slug"]: c["count"] for c in APIClient().get("/api/categories/").data}
+        self.assertEqual(cats, {"birthday": 1, "love": 1})
+        data = APIClient().get("/api/templates/").data
+        row = (data["results"] if isinstance(data, dict) else data)[0]
+        self.assertEqual(row["categories"], ["birthday", "love"])
+
+    def test_admin_sets_extras_and_rejects_unknown(self):
+        ok = self.staff.patch("/api/admin/templates/both/", {"extra_categories": ["love"]}, format="json")
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.data["extra_categories"], ["love"])
+        bad = self.staff.patch("/api/admin/templates/both/", {"extra_categories": ["nope"]}, format="json")
+        self.assertEqual(bad.status_code, 400)
+
+    def test_deleting_the_main_category_promotes_the_next(self):
+        self.staff.delete(f"/api/admin/categories/{self.birthday.id}/")
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.category, "love")
+        self.assertEqual(self.card.category_slugs, ["love"])

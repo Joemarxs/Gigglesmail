@@ -39,7 +39,7 @@ export default function DesignsPage() {
   const searching = !!needle || onlyFav || !list.length;
   const shown = useMemo(() => {
     const list = (templates || []).filter((t) =>
-      (searching || t.category === wanted) && (!onlyFav || favs.has(t.key)) &&
+      (searching || (t.categories || [t.category]).includes(wanted)) && (!onlyFav || favs.has(t.key)) &&
       (!needle || `${t.name} ${t.tagline} ${t.category_name}`.toLowerCase().includes(needle)));
     const by = {
       new: (a: typeof list[0], b: typeof list[0]) => Number(b.is_new) - Number(a.is_new),

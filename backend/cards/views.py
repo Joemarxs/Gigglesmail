@@ -35,7 +35,10 @@ class CategoryListView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        counts = dict(CardTemplate.objects.filter(is_active=True).exclude(category="").values_list("category").annotate(n=Count("pk")))
+        counts = {}
+        for t in CardTemplate.objects.filter(is_active=True):
+            for slug in t.category_slugs:
+                counts[slug] = counts.get(slug, 0) + 1
         return Response([{"slug": c.slug, "name": c.name, "count": counts[c.slug]}
                          for c in Category.objects.filter(is_active=True) if counts.get(c.slug)])
 
