@@ -3,8 +3,6 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 const ACCESS = 'dearly:access';
 const REFRESH = 'dearly:refresh';
 
-// hello
-
 export const tokens = {
   get access() { return localStorage.getItem(ACCESS); },
   get refresh() { return localStorage.getItem(REFRESH); },

@@ -52,19 +52,21 @@ desktop.ini
 
 # Card media lives in Cloudflare R2 (and in gigglesmail-cards-backup.zip), not in git.
 # Card SOURCE code (frontend/src/cards, frontend/src/templates) is NOT ignored: the build needs it.
-# frontend/public/og-default.png, favicons and robots.txt stay in git on purpose.
-frontend/public/audio/
-frontend/public/birthday-cake/
-frontend/public/bouquets/
-frontend/public/films/
-frontend/public/gift-box/
-frontend/public/globe/
-frontend/public/icons/
-frontend/public/landing/
-frontend/public/music-box/
-frontend/public/pack/
-frontend/public/papers/
-frontend/public/qr-frames/
-frontend/public/thumbs/
-frontend/public/treasure/
-frontend/public/designs-art/
+# public/og-default.png, favicons and robots.txt stay in git on purpose.
+**/public/audio/
+**/public/birthday-cake/
+**/public/bouquets/
+**/public/films/
+**/public/gift-box/
+**/public/globe/
+**/public/icons/
+**/public/landing/
+**/public/music-box/
+**/public/pack/
+**/public/papers/
+**/public/qr-frames/
+**/public/thumbs/
+**/public/treasure/
+**/public/designs-art/
+**/public/party-barrel/
+**/public/radio/

@@ -209,3 +209,9 @@ body { background-image: radial-gradient(rgba(20,33,61,.07) 1px, transparent 1px
 
 /* Cards: every message panel must scroll with a thumb on phones (momentum on iOS, vertical pan always allowed). */
 .overflow-y-auto, .overflow-auto { -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+
+/* A card always fills exactly the visible screen. Phones report 100vh as taller than what is really visible
+   (toolbars), which pushed the top or bottom of a card out of reach; pinning the stage to the screen fixes that. */
+.card-viewport { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.card-viewport > .h-screen, .card-viewport > .h-\[100dvh\] { height: 100%; }
+.card-viewport > .min-h-screen, .card-viewport > .min-h-\[100dvh\] { min-height: 100%; }

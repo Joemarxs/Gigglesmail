@@ -32,7 +32,7 @@ export function CardRenderer({ card }: { card: RenderableCard }) {
   return (
     <CardAudioProvider musicUrl={silent || card.music_mode === 'none' || youtube ? null : card.music_url || (card.music_mode === 'library' || card.music_mode === 'upload' ? null : admin?.default_music_url || def.defaultMusic)} youtube={silent ? null : youtube} volume={card.music_volume ?? 60} icon={card.music_icon || admin?.default_music_icon} voiceUrl={silent ? null : card.voice_url} voiceDelay={card.voice_delay_seconds ?? 2}>
       <Suspense fallback={<div className="min-h-screen" />}>
-        <Component content={withDefaults(card.template, card.content)} />
+        <div className="card-viewport"><Component content={withDefaults(card.template, card.content)} /></div>
       </Suspense>
     </CardAudioProvider>
   );
