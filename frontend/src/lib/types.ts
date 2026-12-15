@@ -102,8 +102,7 @@ export interface Card {
 export interface QrStyle {
   color?: string;
   background?: string;
-  frame?: string;
-  dots?: 'rounded' | 'dots' | 'classy' | 'square' | 'extra-rounded';
+  shape?: 'heart' | 'square';
 }
 
 export interface PublicCard {
