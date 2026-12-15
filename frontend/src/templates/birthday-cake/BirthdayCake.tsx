@@ -55,7 +55,7 @@ export default function BirthdayCake({ content }: { content: BirthdayCakeContent
 
   if (!done) return (
     <div className="relative w-full h-screen h-[100dvh] overflow-hidden flex flex-col items-center justify-center" style={{ background: '#F1F0EE' }}>
-      <header className="absolute top-8 inset-x-0 text-center px-6 z-20">
+      <header className="absolute top-8 inset-x-0 text-center px-16 z-20">
         <p className="font-hand text-2xl" style={{ color: ink }}>for {content.recipient}, from {content.sender}</p>
         <AnimatePresence mode="wait">
           <motion.h1 key={cut ? 'h' : 'x'} className="font-['Great_Vibes'] text-5xl leading-none mt-1" style={{ color: ink }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: cut ? 1 : 0, y: 0 }} transition={{ duration: 0.8 }}>{content.headline}</motion.h1>

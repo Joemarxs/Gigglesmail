@@ -1,5 +1,6 @@
 import { chargeNote, shownPrice } from '../lib/api';
 import { HeartButton } from '../components/HeartButton';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2 } from 'lucide-react';
 import { PhoneFrame } from '../components/PhoneFrame';
@@ -15,8 +16,17 @@ export default function DesignDetailPage() {
   const { templates } = useTemplates();
   const info = templates?.find((t) => t.key === key);
   const def = getTemplate(key);
+  const price = useRef<HTMLDivElement>(null);
   const from = (location.state as { back?: string } | null)?.back;
   const backTo = from && from.startsWith('/designs') ? from : info?.category ? `/designs?category=${info.category}` : '/designs';
+  // On a phone a design always opens at the price and the Use this design button, not wherever the previous page was scrolled to
+  useEffect(() => {
+    if (!info || window.innerWidth >= 768) return;
+    const go = () => { const el = price.current; if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.26), behavior: 'auto' }); };
+    go();
+    const later = window.setTimeout(go, 350); // once the fonts have settled
+    return () => window.clearTimeout(later);
+  }, [key, !!info]); // eslint-disable-line react-hooks/exhaustive-deps
   useSeo({
     title: info ? `${info.name} digital card` : 'Design',
     description: info ? `${info.name}: ${info.tagline}. ${info.description}`.replace(/\s+/g, ' ').slice(0, 300) : undefined,
@@ -59,6 +69,7 @@ export default function DesignDetailPage() {
             <h1 className="font-serif-elegant italic font-semibold text-[clamp(44px,7vw,76px)] leading-[0.95]">{info.name}</h1>
             <p className="font-hand text-3xl text-[#F4C77E] mt-3 leading-tight">{info.tagline}</p>
             <p className="text-white/75 mt-6 leading-relaxed text-lg">{info.description}</p>
+            <div ref={price} />
             <Paper className="mt-8 px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-4" tilt={-0.8}>
               <div>
                 <p className="text-sm text-ink-faint">Price to send</p>

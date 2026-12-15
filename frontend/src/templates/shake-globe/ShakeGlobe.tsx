@@ -128,7 +128,7 @@ export default function ShakeGlobe({ content }: { content: ShakeGlobeContent }) 
         <div className="mt-3 min-h-[60px] flex flex-col items-center">
           {!settled ? (
             <motion.p key="hint" animate={{ opacity: shaken ? 0.5 : [0.55, 1, 0.55] }} transition={{ duration: 2.2, repeat: shaken ? 0 : Infinity }} className="text-[#ffe7b8] text-lg font-['Cormorant_Garamond'] italic tracking-wide">
-              {shaken ? 'Watch it settle…' : content.hint}
+              {shaken ? 'Watch it settle…' : content.hint === 'Shake it, or your phone' ? 'Tap to shake' : content.hint}
             </motion.p>
           ) : (
             <motion.button type="button" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onClick={open}

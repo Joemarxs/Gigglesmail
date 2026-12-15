@@ -246,7 +246,7 @@ const DOCK_STYLES: Record<DockVariant, { wrap: string; button: string; active: s
   // Confetti Parade: frosted white pills, top right
   candy: {
     wrap: 'top-6 right-6 flex-row',
-    button: 'p-3 bg-white/80 backdrop-blur-sm shadow-lg border border-[#FEC8D8] text-[#FF6B6B] hover:bg-[#FFF8E7]',
+    button: 'w-12 h-12 bg-white/80 backdrop-blur-sm shadow-lg border border-[#FEC8D8] text-[#FF6B6B] hover:bg-[#FFF8E7]',
     active: '',
     ring: 'border-[#FFB5A7]',
   },

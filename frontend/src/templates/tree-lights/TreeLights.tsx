@@ -34,13 +34,17 @@ export default function TreeLights({ content }: { content: TreeLightsContent }) 
     const el = wrap.current; if (!el) return;
     const fit = () => {
       const vw = el.clientWidth, vh = el.clientHeight;
-      const w = Math.min(Math.max(vw, (vh * 16) / 9), vw * 1.5);
+      // phones held upright fill the height as far as is sensible; a desktop or landscape screen shows the whole picture (gifts included)
+      const w = vw >= vh ? Math.min(vw, (vh * 16) / 9) : Math.min(Math.max(vw, (vh * 16) / 9), vw * 1.5);
       setView({ w, h: (w * 9) / 16, vw, vh });
     };
     fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
   }, []);
   const left = (view.vw - view.w) / 2, top = (view.vh - view.h) / 2;
-  const mask = view.h < view.vh - 4 ? 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)' : undefined;
+  const landscape = view.vw >= view.vh; // on a wide screen the whole picture shows, so the hint moves aside to keep the star clear
+  const mask = view.h < view.vh - 4
+    ? 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)'
+    : view.w < view.vw - 4 ? 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' : undefined;
 
   // fairy lights twinkle at fixed spots inside the tree's outline
   const twinkles = useMemo(() => {
@@ -107,7 +111,7 @@ export default function TreeLights({ content }: { content: TreeLightsContent }) 
       </AnimatePresence>
       <AnimatePresence>
         {ready && !panel && (
-          <motion.p key="hint" className="absolute left-0 right-0 top-[7%] px-6 text-center pointer-events-none z-10 font-['Cormorant_Garamond'] italic text-[#FFF3CF]" style={{ fontSize: 'clamp(18px, 6cqw, 26px)', textShadow: '0 2px 18px rgba(0,0,0,.9)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>{content.giftsHint}</motion.p>
+          <motion.p key="hint" className="absolute left-0 right-0 top-[7%] px-6 text-center pointer-events-none z-10 font-['Cormorant_Garamond'] italic text-[#FFF3CF]" style={{ fontSize: 'clamp(18px, 6cqw, 26px)', textShadow: '0 2px 18px rgba(0,0,0,.9)', ...(landscape ? { left: left + view.w * 0.04, right: 'auto', width: view.w * 0.4, top: top + view.h * 0.06, textAlign: 'right' as const } : {}) }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>{content.giftsHint}</motion.p>
         )}
       </AnimatePresence>
 
