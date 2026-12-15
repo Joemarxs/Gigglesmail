@@ -38,7 +38,6 @@ function messageFrom(data: unknown, status: number): string {
   }
   return 'Something went wrong.';
 }
-// hello
 
 let refreshing: Promise<boolean> | null = null;
 
