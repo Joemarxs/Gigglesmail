@@ -19,7 +19,7 @@ def settle_payment(reference, paystack_data):
     from cards.models import Card
     from cards.services import activate_card
 
-    payment = Payment.objects.select_for_update().select_related("user").get(reference=reference)
+    payment = Payment.objects.select_for_update(of=("self",)).select_related("user").get(reference=reference)
     if payment.credited:
         return payment
 
