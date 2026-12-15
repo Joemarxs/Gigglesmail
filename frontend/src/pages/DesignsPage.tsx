@@ -19,21 +19,27 @@ export default function DesignsPage() {
   const { templates, error } = useTemplates();
   const categories = useCategories();
   const [params, setParams] = useSearchParams();
-  const wanted = params.get('category') || 'all';
-  // a link to a category that no longer exists simply shows everything
-  const cat = wanted === 'all' || (categories || []).some((c) => c.slug === wanted) ? wanted : 'all';
-  const setCat = (key: string) => setParams((cur) => { const n = new URLSearchParams(cur); if (key === 'all') n.delete('category'); else n.set('category', key); return n; }, { replace: true });
+  const wanted = params.get('category') || '';
+  const list = categories || [];
+  const valid = list.some((c) => c.slug === wanted);
+  const setCat = (key: string) => setParams((cur) => { const n = new URLSearchParams(cur); n.set('category', key); return n; }, { replace: true });
+  // arriving without a (valid) category: open on a random one, so every visit shows something different
+  useEffect(() => {
+    if (list.length && !valid) setCat(list[Math.floor(Math.random() * list.length)].slug);
+  }, [list.length, valid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('');
   const { keys: favs } = useFavorites();
   const [onlyFav, setOnlyFav] = useState(false);
   const [sort, setSort] = useState<Sort>('new');
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [cat, q, sort, onlyFav]);
+  useEffect(() => setLimit(PAGE), [wanted, q, sort, onlyFav]);
 
+  const needle = q.trim().toLowerCase();
+  // a search or the hearts filter looks through every card, not just the open category
+  const searching = !!needle || onlyFav || !list.length;
   const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     const list = (templates || []).filter((t) =>
-      (cat === 'all' || t.category === cat) && (!onlyFav || favs.has(t.key)) &&
+      (searching || t.category === wanted) && (!onlyFav || favs.has(t.key)) &&
       (!needle || `${t.name} ${t.tagline} ${t.category_name}`.toLowerCase().includes(needle)));
     const by = {
       new: (a: typeof list[0], b: typeof list[0]) => Number(b.is_new) - Number(a.is_new),
@@ -41,7 +47,7 @@ export default function DesignsPage() {
       az: (a: typeof list[0], b: typeof list[0]) => a.name.localeCompare(b.name),
     }[sort];
     return [...list].sort(by);
-  }, [templates, cat, q, sort, onlyFav, favs]);
+  }, [templates, wanted, needle, searching, sort, onlyFav, favs]);
 
   const nameList = (categories || []).map((c) => c.name.toLowerCase());
   useSeo({
@@ -62,15 +68,17 @@ export default function DesignsPage() {
       <header className="relative h-[260px] sm:h-[360px]">
         <Backdrop src="/landing/bg-pigeon.webp" pos="30% 50%" className="inset-0 h-full" dim={0.15} />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-end lg:items-center lg:justify-end pb-10 lg:pb-0">
-          <PageTitle title="Pick a card" note="tap one to peek inside" className="lg:w-[40%] lg:text-right" />
+          <PageTitle title="Cards" note="tap one to peek inside" className="lg:w-[40%] lg:text-right" />
         </div>
       </header>
 
-      <div className="relative z-10 pt-6 pb-7">
-        <CategoryPills value={cat} onChange={setCat} options={[{ key: 'all', label: 'All' }, ...(categories || []).map((c) => ({ key: c.slug, label: c.name }))]} />
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-5">
+        <p className="max-w-3xl text-white/70 leading-relaxed">
+          Every card opens like a real envelope. Pick an occasion below, birthday, love, wedding, Christmas and more, then add your photos, music and a voice note and share it with a link or QR code.
+        </p>
       </div>
 
-      <div className="sticky top-[64px] z-30 px-4 sm:px-6 py-3 bg-[#0A0F1E]/88 backdrop-blur border-y border-white/10">
+      <div className="relative px-4 sm:px-6 pb-5">
         <div className="flex gap-2 max-w-2xl mx-auto">
           <label className="relative flex-1">
             <span className="sr-only">Search designs</span>
@@ -87,6 +95,10 @@ export default function DesignsPage() {
         </div>
       </div>
 
+      <div className="sticky top-[64px] z-30 py-3 bg-[#0A0F1E]/92 backdrop-blur border-y border-white/10">
+        <CategoryPills value={searching ? '' : wanted} onChange={(k) => { setQ(''); setOnlyFav(false); setCat(k); }} options={list.map((c) => ({ key: c.slug, label: c.name }))} />
+      </div>
+
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-20">
         {error && <div className="mt-4"><Notice tone="error">{error}. Check that the backend is running.</Notice></div>}
         {!templates && !error && <Spinner />}
@@ -96,9 +108,6 @@ export default function DesignsPage() {
         {templates && templates.length > 0 && (
           <>
             <h2 className="sr-only">All card designs</h2>
-            <p className="max-w-3xl text-white/70 leading-relaxed mb-6">
-              Every design is a digital card that opens like a real envelope. Choose one for a birthday, wedding, love note, celebration or any occasion, add your photos, music and a voice note, then share it with a link or QR code.
-            </p>
             <div className="flex items-center justify-between mb-6 text-sm text-white/70">
               <span>{shown.length} {shown.length === 1 ? 'design' : 'designs'}</span>
               <label className="inline-flex items-center gap-2">Sort
@@ -110,7 +119,7 @@ export default function DesignsPage() {
             {shown.length === 0 ? (
               <div className="text-center py-16">
                 <p className="font-hand text-4xl text-[#F4C77E]">{onlyFav && !favs.size ? 'No favourites yet.' : 'Nothing like that yet.'}</p>
-                <p className="text-white/70 mt-2">{onlyFav && !favs.size ? 'Tap the heart beside a design to keep it here. ' : 'Try a shorter word, or '}<button type="button" className="underline font-semibold" onClick={() => { setQ(''); setCat('all'); setOnlyFav(false); }}>{onlyFav && !favs.size ? 'Show all designs' : 'clear the search'}</button>.</p>
+                <p className="text-white/70 mt-2">{onlyFav && !favs.size ? 'Tap the heart beside a design to keep it here. ' : 'Try a shorter word, or '}<button type="button" className="underline font-semibold" onClick={() => { setQ(''); setOnlyFav(false); }}>{onlyFav && !favs.size ? 'Show all designs' : 'clear the search'}</button>.</p>
               </div>
             ) : <StickerShelf templates={shown.slice(0, limit)} />}
             {shown.length > limit && (

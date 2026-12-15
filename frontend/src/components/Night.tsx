@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /** The dark page every screen sits on. Content goes on <Paper> sheets, like letters on a desk. */
 export function NightPage({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`relative bg-[#0A0F1E] text-white min-h-[calc(100svh-4rem)] overflow-hidden ${className}`}>{children}</div>;
+  return <div className={`relative bg-[#0A0F1E] text-white min-h-[calc(100svh-4rem)] overflow-x-clip ${className}`}>{children}</div>;
 }
 
 /** A photo along the top of a page that fades into the night. */

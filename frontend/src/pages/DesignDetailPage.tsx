@@ -49,7 +49,7 @@ export default function DesignDetailPage() {
           <ArrowLeft className="w-4 h-4" /> All designs
         </Link>
         <div className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-10 md:gap-12 lg:gap-20 mt-6 md:mt-8 items-start">
-          <PhoneFrame src={`/demo/${key}?chrome=0`} title={`${info.name} sample`} className="order-2 md:order-1 w-full max-w-[230px] md:max-w-[320px] mx-auto" />
+          <PhoneFrame src={`/demo/${key}?chrome=0`} title={`${info.name} sample`} tapToTry className="order-2 md:order-1 w-full max-w-[310px] md:max-w-[320px] mx-auto" />
           <div className="order-1 md:order-2 max-w-xl">
             <h1 className="font-serif-elegant italic font-semibold text-[clamp(44px,7vw,76px)] leading-[0.95]">{info.name}</h1>
             <p className="font-hand text-3xl text-[#F4C77E] mt-3 leading-tight">{info.tagline}</p>

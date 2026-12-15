@@ -19,7 +19,7 @@ export function Shell() {
 
   const links = (
     <>
-      <NavLink to="/designs" className={navLink} onClick={() => setOpen(false)}>Designs</NavLink>
+      <NavLink to="/designs" className={navLink} onClick={() => setOpen(false)}>Cards</NavLink>
       <NavLink to="/custom" className={navLink} onClick={() => setOpen(false)}>Custom design</NavLink>
       {user && <NavLink to="/cards" className={navLink} onClick={() => setOpen(false)}>My cards</NavLink>}
       {user?.is_staff && <NavLink to="/admin" className={navLink} onClick={() => setOpen(false)}>Admin</NavLink>}
@@ -79,7 +79,7 @@ export function Shell() {
           </div>
           <div className="flex gap-8">
             <div className="flex flex-col gap-2">
-              <Link to="/designs" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Designs</Link>
+              <Link to="/designs" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Cards</Link>
               <Link to="/custom" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Custom design</Link>
               <Link to="/wallet" className={dark ? 'hover:text-white' : 'hover:text-ink'}>Buy tokens</Link>
             </div>
