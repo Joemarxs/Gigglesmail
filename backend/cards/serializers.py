@@ -229,7 +229,7 @@ class CardSerializer(SoundRulesMixin, serializers.ModelSerializer):
         return f"{_site_base(self.context.get('request'), 'FRONTEND_URL')}/c/{obj.slug}"
 
     def get_share_url(self, obj):
-        return f"{_site_base(self.context.get('request'), 'BACKEND_PUBLIC_URL')}/s/{obj.slug}"
+        return f"{_site_base(self.context.get('request'), 'FRONTEND_URL')}/s/{obj.slug}"
 
 
 class PublicCardSerializer(SoundRulesMixin, serializers.ModelSerializer):

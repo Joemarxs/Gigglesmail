@@ -190,7 +190,7 @@ CSRF_TRUSTED_ORIGINS = [o.rstrip("/") for o in env_list("CSRF_TRUSTED_ORIGINS", 
 
 # Where the React app lives (used for Paystack callback + share links)
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173").rstrip("/")
-# Public URL of this Django API (used for the WhatsApp-friendly /s/<slug> share links)
+# Public URL of this Django API (the Cloudflare site forwards its /s/<slug> share links here)
 BACKEND_PUBLIC_URL = env("BACKEND_PUBLIC_URL", "http://localhost:8000").rstrip("/")
 
 # --- Paystack ---

@@ -108,15 +108,15 @@ export default function SharePage() {
   return (
     <NightPage>
     <Backdrop src="/landing/bg-pigeon.webp" pos="center 30%" className="h-[300px]" dim={0.6} />
-    <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-12">
+    <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-12 overflow-x-clip">
       {params.get('new') && (
         <div className="mb-8"><Notice tone="success">Your card is live. Send it to {card.recipient_name || 'them'} below.</Notice></div>
       )}
       <PageTitle title={`Send “${card.title}”`} note={`opened ${card.views} ${card.views === 1 ? 'time' : 'times'} so far`} />
 
-      <div className="grid md:grid-cols-2 gap-8 mt-10 items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-8 mt-10 items-start">
         <Paper className="relative p-6 space-y-5" tilt={-0.4}>
-          <img src="/landing/wax.webp" alt="" aria-hidden className="absolute -top-8 -right-4 w-24 object-contain rotate-12 drop-shadow-[0_8px_8px_rgba(0,0,0,.4)] pointer-events-none" />
+          <img src="/landing/wax.webp" alt="" aria-hidden className="absolute -top-8 right-0 w-24 object-contain rotate-12 drop-shadow-[0_8px_8px_rgba(0,0,0,.4)] pointer-events-none" />
           <h2 className="font-serif-elegant italic font-semibold text-3xl">Link</h2>
           <div className="flex items-center gap-2 rounded-md border border-airmail-line bg-airmail-sheet pl-3 pr-1 h-12">
             <span className="flex-1 truncate text-sm font-medium" title={card.share_url}>{card.share_url.replace(/^https?:\/\//, '')}</span>
