@@ -78,6 +78,49 @@ function Patch({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Opens the venue map in a pop-up. The guest can then carry on to the Maps app or the website with the Open button. */
+function MapPopup({ venue, address, link, onClose }: { venue: string; address: string; link?: string; onClose: () => void }) {
+  const [choosing, setChoosing] = useState(false);
+  const query = encodeURIComponent([venue, address].filter(Boolean).join(', '));
+  const web = link && isSafeUrl(link) ? link : `https://www.google.com/maps/search/?api=1&query=${query}`;
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/i.test(ua), android = /Android/i.test(ua);
+  const app = ios ? `comgooglemaps://?q=${query}` : android ? `geo:0,0?q=${query}` : '';
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const choice = 'block w-full rounded-lg border border-[#B8912F]/50 bg-[#FBF7EE] px-4 py-3 text-center text-base font-semibold text-[#6F5520]';
+  return (
+    <motion.div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/55 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
+      <motion.div role="dialog" aria-modal="true" aria-label={`Map of ${venue}`} className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border-2 border-[#B8912F] bg-[#F3EDE1] shadow-2xl" initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }} transition={{ duration: 0.3 }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className={`truncate text-[28px] text-[#8A6D2F] ${script}`}>{venue || 'The venue'}</p>
+            {address && <p className="truncate font-['Cormorant_Garamond'] text-base font-semibold text-[#4A3A1C]">{address}</p>}
+          </div>
+          <button type="button" aria-label="Close the map" className="shrink-0 rounded-full bg-[#8A6D2F] px-3 py-1 text-xl leading-none text-white" onClick={onClose}>×</button>
+        </div>
+        <iframe title={`Map of ${venue}`} className="block w-full border-0 bg-[#EDE5D3]" style={{ height: 'min(46vh, 340px)' }} loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+          src={`https://www.google.com/maps?q=${query}&output=embed`} />
+        <div className="space-y-2 p-4">
+          {!choosing ? (
+            <button type="button" className="block w-full rounded-full bg-[#8A6D2F] px-6 py-3 text-base font-semibold text-white" onClick={() => setChoosing(true)}>Open</button>
+          ) : (
+            <>
+              {app && <a className={choice} href={app} onClick={onClose}>Open in the Maps app</a>}
+              <a className={choice} href={web} target="_blank" rel="noopener noreferrer" onClick={onClose}>Open on the web</a>
+            </>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 /** Opening scene: the invitation waits inside an embroidered pouch. */
 function Pouch({ guest, couple, width, onTap, onDone }: { guest: string; couple: string; width: number; onTap: () => void; onDone: () => void }) {
   const [tapped, setTapped] = useState(false);
@@ -115,11 +158,13 @@ export default function GoldenThread({ content }: { content: Content }) {
   const audio = useCardAudio();
   const root = useRef<HTMLDivElement>(null);
   const fabric = useRef<SVGSVGElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const stop = useRef<(() => void) | null>(null);
   const [opened, setOpened] = useState(false);
   const [size, setSize] = useState({ w: 390, h: 780 });
   const [trail, setTrail] = useState([FROM]);
   const [done, setDone] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const bloom = useMotionValue(0);
   const mask = useTransform(bloom, (a) => (a >= 360 ? 'none' : `conic-gradient(#000 ${a}deg, transparent ${a}deg)`));
   const needle = trail[trail.length - 1];
@@ -159,6 +204,37 @@ export default function GoldenThread({ content }: { content: Content }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened]);
 
+  /* once the thread is sewn and the flowers have bloomed, the invitation drifts upward very slowly to show there is more.
+     Any touch, scroll or key press hands control back to the guest for good. */
+  useEffect(() => {
+    if (!done) return;
+    const el = scroller.current;
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const SPEED = 22; // pixels per second
+    let raf = 0, last = 0, pos = 0, stopped = false;
+    const stopAuto = () => { stopped = true; cancelAnimationFrame(raf); };
+    const tick = (t: number) => {
+      if (stopped) return;
+      const dt = last ? Math.min((t - last) / 1000, 0.1) : 0;
+      last = t;
+      pos += SPEED * dt;
+      const max = el.scrollHeight - el.clientHeight;
+      if (pos >= max) { el.scrollTop = max; return; }
+      el.scrollTop = pos;
+      raf = requestAnimationFrame(tick);
+    };
+    const timer = window.setTimeout(() => { pos = el.scrollTop; raf = requestAnimationFrame(tick); }, 5200);
+    const events = ['wheel', 'touchstart', 'pointerdown', 'mousedown'] as const;
+    events.forEach((e) => el.addEventListener(e, stopAuto, { passive: true }));
+    window.addEventListener('keydown', stopAuto);
+    return () => {
+      window.clearTimeout(timer);
+      stopAuto();
+      events.forEach((e) => el.removeEventListener(e, stopAuto));
+      window.removeEventListener('keydown', stopAuto);
+    };
+  }, [done]);
+
   const { w, h } = size;
   const hoop = Math.min(w * 0.92, h * 0.68, 600);
   const hoopH = hoop * (1252 / 1183);
@@ -176,7 +252,7 @@ export default function GoldenThread({ content }: { content: Content }) {
     <div ref={root} className="relative h-screen h-[100dvh] w-full select-none bg-[#F3EDE1]">
       <img src={`${P}${w < h ? 'linen_portrait' : 'linen_landscape'}.webp`} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
       {!opened && <Pouch guest={content.recipient} couple={`${content.bride} & ${content.groom}`} width={Math.min(w * 0.76, h * 0.47, 420)} onTap={() => audio.start()} onDone={() => setOpened(true)} />}
-      {opened && <div className="absolute inset-0" style={{ overflowY: done ? 'auto' : 'hidden', overflowX: 'hidden' }}>
+      {opened && <div ref={scroller} className="absolute inset-0" style={{ overflowY: done ? 'auto' : 'hidden', overflowX: 'hidden' }}>
         <div className="relative flex h-full flex-col items-center justify-center">
           {content.recipient && <p className={`mb-1 px-4 text-center text-[34px] text-[#8A6D2F] ${script}`}>Dear {content.recipient}</p>}
           <div className="relative shrink-0" style={{ width: hoop, height: hoopH }}>
@@ -228,13 +304,12 @@ export default function GoldenThread({ content }: { content: Content }) {
             <Thread />
             <section className="mx-auto w-[min(84%,400px)] text-center text-[#4A3A1C]">
               <h2 className={`mb-4 text-[40px] text-[#8A6D2F] ${script}`}>Find us</h2>
-              <a className={`${stitched} block`} aria-label={`Open ${content.venue} in Google Maps`} target="_blank" rel="noopener noreferrer"
-                href={content.mapLink && isSafeUrl(content.mapLink) ? content.mapLink : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${content.venue}, ${content.address}`)}`}>
+              <button type="button" className={`${stitched} block w-full cursor-pointer`} aria-label={`Show ${content.venue} on a map`} onClick={() => setMapOpen(true)}>
                 <div className={`${arch} w-full`} style={{ height: 320 }}>
                   <StitchedMap />
                 </div>
-              </a>
-              <p className="mt-2 font-hand text-lg text-[#8A6D2F]">tap the map for directions</p>
+              </button>
+              <p className="mt-2 font-hand text-lg text-[#8A6D2F]">tap the map to open it</p>
               <p className="mt-4 font-['Cormorant_Garamond'] text-2xl font-semibold break-words">{content.venue}</p>
               <p className="mb-4 font-['Cormorant_Garamond'] text-lg break-words">{content.address}</p>
             </section>
@@ -269,6 +344,7 @@ export default function GoldenThread({ content }: { content: Content }) {
           </div>
         )}
       </div>}
+      {mapOpen && <MapPopup venue={content.venue} address={content.address} link={content.mapLink} onClose={() => setMapOpen(false)} />}
       <AudioDock variant="velvet" />
     </div>
   );

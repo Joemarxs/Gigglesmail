@@ -153,7 +153,16 @@
       }
     ],
     "dressCode": "Ivory, sage and a touch of gold",
-    "photos": [],
+    "photos": [
+      {
+        "url": "/pack/golden-thread/zawadi.webp",
+        "caption": "Zawadi"
+      },
+      {
+        "url": "/pack/golden-thread/baraka.webp",
+        "caption": "Baraka"
+      }
+    ],
     "rsvpPhone": "254700000000",
     "rsvpBy": "1 May 2027"
   }
