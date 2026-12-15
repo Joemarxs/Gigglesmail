@@ -292,7 +292,7 @@ Step by step: `docs/DEPLOYMENT.md` (Render backend, Cloudflare Pages frontend). 
 
 The cards (card source and card media) are large and rarely change, so they are kept in a separate zip, `gigglesmail-cards-backup.zip` (see `RESTORE.txt` inside). The project zip you receive from now on holds everything else (backend, frontend code, docs, deploy files) and leaves out:
 
-- card media: `frontend/public/{audio,birthday-cake,bouquets,films,gift-box,globe,icons,landing,music-box,pack,papers,qr-frames,thumbs,treasure}` (the logo files in `public/brand`, `og-default.png` and the link-preview images in `backend/static/og` are part of the project zip)
+- card media: `frontend/public/{audio,birthday-cake,bouquets,films,gift-box,globe,icons,landing,music-box,pack,papers,thumbs,treasure}` (the logo files in `public/brand`, `og-default.png` and the link-preview images in `backend/static/og` are part of the project zip)
 - card folders: `frontend/src/cards/` and every card folder in `frontend/src/templates/` (the shared files `registry.ts`, `packs.ts`, `CardRenderer.tsx` and `shared/` are included)
 - `backend/seed/` (the seed music)
 
