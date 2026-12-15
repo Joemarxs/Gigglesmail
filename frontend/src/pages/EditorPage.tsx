@@ -183,7 +183,7 @@ export default function EditorPage() {
       {/* mobile switch between editing and previewing */}
       <div className="lg:hidden mt-4 grid grid-cols-2 rounded-md border border-airmail-line bg-white p-1 text-sm font-semibold" role="tablist">
         {(['edit', 'preview'] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={mobileView === v} onClick={() => { setMobileView(v); window.scrollTo({ top: 0 }); }}
+          <button key={v} role="tab" aria-selected={mobileView === v} onClick={() => setMobileView(v)}
             className={`h-9 rounded ${mobileView === v ? 'bg-ink text-white' : 'text-ink-soft'}`}>
             {v === 'edit' ? 'Edit' : 'Preview'}
           </button>
@@ -227,16 +227,9 @@ export default function EditorPage() {
           </div>
         </div>
 
-        <aside>
+        <aside className={`${mobileView === 'edit' ? 'hidden lg:block' : ''}`}>
           <div className="lg:sticky lg:top-24 space-y-5">
-            {/* phones: a button opens the preview, and the send card stays right under the edits */}
-            {mobileView === 'edit' && (
-              <button type="button" onClick={() => { setMobileView('preview'); window.scrollTo({ top: 0 }); }}
-                className="lg:hidden w-full h-12 rounded-md border-2 border-dashed border-airmail-line bg-white/70 font-semibold text-ink hover:bg-white">
-                Preview your card
-              </button>
-            )}
-            <div className={`relative ${mobileView === 'edit' ? 'hidden lg:block' : ''}`}>
+            <div className="relative">
               <PhoneFrame ref={iframe} src="/preview-frame" title="Live preview of your card" className="max-w-[300px] mx-auto"
                 onLoad={() => { ready.current = false; }} />
               <button type="button" onClick={() => setNonce((n) => n + 1)}
