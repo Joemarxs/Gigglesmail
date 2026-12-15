@@ -48,9 +48,9 @@ export default function DesignDetailPage() {
         <Link to="/designs" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
           <ArrowLeft className="w-4 h-4" /> All designs
         </Link>
-        <div className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-12 lg:gap-20 mt-8 items-start">
-          <PhoneFrame src={`/demo/${key}?chrome=0`} title={`${info.name} sample`} className="w-full max-w-[320px] mx-auto" />
-          <div className="max-w-xl">
+        <div className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-10 md:gap-12 lg:gap-20 mt-6 md:mt-8 items-start">
+          <PhoneFrame src={`/demo/${key}?chrome=0`} title={`${info.name} sample`} className="order-2 md:order-1 w-full max-w-[230px] md:max-w-[320px] mx-auto" />
+          <div className="order-1 md:order-2 max-w-xl">
             <h1 className="font-serif-elegant italic font-semibold text-[clamp(44px,7vw,76px)] leading-[0.95]">{info.name}</h1>
             <p className="font-hand text-3xl text-[#F4C77E] mt-3 leading-tight">{info.tagline}</p>
             <p className="text-white/75 mt-6 leading-relaxed text-lg">{info.description}</p>
@@ -61,7 +61,7 @@ export default function DesignDetailPage() {
               </div>
               <div className="min-w-[10rem] flex-1"><p className="text-sm text-ink-faint">Opens by</p><p className="font-semibold leading-snug">{def.opensWith}</p></div>
             </Paper>
-            <p className="text-sm text-white/55 mt-4">Try the sample on the left: it plays music once you open it. Every word in it can be changed.</p>
+            <p className="text-sm text-white/55 mt-4">Try the sample card: it plays music once you open it. Every word in it can be changed.</p>
             <div className="flex flex-wrap gap-3 mt-8">
               <ButtonLink to={`/cards/new?template=${key}`} size="lg">Use this design</ButtonLink>
               <ButtonLink to={`/demo/${key}`} target="_blank" variant="outline" size="lg" className="!text-white !border-white/40 hover:!bg-white/10"><Maximize2 className="w-4 h-4" /> Full screen</ButtonLink>
