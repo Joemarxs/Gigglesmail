@@ -93,11 +93,8 @@ class PaymentChannelTests(TestCase):
             c.post("/api/wallet/payments/initialize/", {"card": self.card.slug}, format="json", **headers)
         return init.call_args.kwargs["channels"]
 
-    def test_kenya_pays_by_the_method_it_picks_and_defaults_to_mobile_money(self):
-        self.assertEqual(self.channels_for(HTTP_CF_IPCOUNTRY="KE"), ["mobile_money"])
-        from wallet import region
-        from django.test import RequestFactory
-        self.assertEqual(region.payment_channels(RequestFactory().get("/", HTTP_CF_IPCOUNTRY="KE")), ["mobile_money", "card"])
+    def test_kenya_with_no_choice_sent_gets_mobile_money_and_card(self):
+        self.assertEqual(self.channels_for(HTTP_CF_IPCOUNTRY="KE"), ["mobile_money", "card"])
 
     def test_everywhere_else_gets_card_only(self):
         self.assertEqual(self.channels_for(HTTP_CF_IPCOUNTRY="GB"), ["card"])

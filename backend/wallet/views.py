@@ -46,9 +46,9 @@ class InitializePaymentView(APIView):
         # Paystack offers M-Pesa and card on its own page, so the buyer picks here; only card carries the processing fee
         allowed = region.payment_channels(request)
         method = str(request.data.get("method") or "")
-        if method not in allowed:
-            method = allowed[0]
-        fee = card_fee(price) if method == "card" else 0
+        # No choice sent (an older page still open in a browser): offer every way to pay, as before, with no card fee
+        channels = [method] if method in allowed else list(allowed)
+        fee = card_fee(price) if channels == ["card"] else 0
         if fee:
             shown = shown + shown_fee(shown) if shown_cur != "KES" else shown + fee
         payment = Payment.objects.create(
@@ -67,7 +67,7 @@ class InitializePaymentView(APIView):
                 reference=payment.reference,
                 callback_url=f"{settings.FRONTEND_URL}/pay/return",
                 metadata={"user_id": request.user.id, "card": card.slug, "design": card.template.name, "days": duration.days if duration else None},
-                channels=[method],
+                channels=channels,
             )
         except paystack.PaystackError as exc:
             payment.status = Payment.Status.FAILED

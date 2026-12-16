@@ -65,3 +65,8 @@ class CardFeeTests(TestCase):
         self.assertEqual(SiteSettings.get().card_fee_percent, __import__("decimal").Decimal("3.50"))
         self.assertEqual(c.patch("/api/admin/site/", {"card_fee_percent": "-1"}, format="json").status_code, 400)
         self.assertEqual(c.patch("/api/admin/site/", {"card_fee_percent": "abc"}, format="json").status_code, 400)
+
+    def test_no_choice_sent_offers_both_without_a_fee(self):
+        res, init = self.pay(None)
+        self.assertEqual(init.call_args.kwargs["channels"], ["mobile_money", "card"])
+        self.assertEqual(init.call_args.kwargs["amount_subunit"], 70000)
