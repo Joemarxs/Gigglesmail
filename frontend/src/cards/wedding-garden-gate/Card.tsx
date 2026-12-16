@@ -411,7 +411,7 @@ function Walk({ c, h, guest, events, onCal, onPhoto, onReplay }: {
       <motion.div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: veilBg }} />
       <div ref={sc} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'none', overscrollBehavior: 'contain' }} data-noswipe>
         {/* the invitation, written across the garden */}
-        <section data-sec="top" className="relative flex flex-col items-center justify-center text-center px-6" style={{ height: h, color: '#FBF6E6' }}>
+        <section data-sec="top" className="relative flex flex-col items-center justify-center text-center" style={{ minHeight: h, color: '#FBF6E6', padding: '56px 24px 24px' }}>
           <motion.div style={{ opacity: heroO, y: heroY }} className="w-full" >
             {guest && <p className={SCRIPT} style={{ fontSize: 30, color: '#EBDDB4', textShadow: SHADOW, marginBottom: 6 }}>Dear {guest},</p>}
             {c.intro && <p className={`${SERIF} italic`} style={{ fontSize: 21, textShadow: SHADOW, lineHeight: 1.25 }}>{c.intro}</p>}
@@ -432,8 +432,8 @@ function Walk({ c, h, guest, events, onCal, onPhoto, onReplay }: {
               </div>
             )}
           </motion.div>
-          <motion.button type="button" aria-label="Walk down the path" onClick={() => jump(sections[1]?.id || 'details')} className="absolute left-1/2 flex flex-col items-center"
-            style={{ bottom: 22, x: '-50%', color: '#FBF6E6', textShadow: SHADOW, opacity: heroO }} animate={{ y: [0, 7, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
+          <motion.button type="button" aria-label="Walk down the path" onClick={() => jump(sections[1]?.id || 'details')} className="flex flex-col items-center"
+            style={{ marginTop: 26, color: '#FBF6E6', textShadow: SHADOW, opacity: heroO }} animate={{ y: [0, 6, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
             <span className={`${SERIF} italic`} style={{ fontSize: 17 }}>Walk down the path</span>
             <ChevronDown size={26} />
           </motion.button>
