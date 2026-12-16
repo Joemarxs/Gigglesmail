@@ -32,18 +32,20 @@ const OBJECT_INK: Record<string, string> = {
   'christmas-cracker': '#FFE9B8',
   'birthday-cake': '#FFF1D9',
   'balloon-bunch': '#4A3A6B',
+  'velvet-rose': '#FFF1D6',
+  'secret-garden': '#FFF1E6',
 };
 /** True when the design has a thumbnail picture in public/thumbs (object cards and every card pack). The rest are drawn as an envelope or bouquet. */
 export const hasThumb = (key: string): boolean => (OBJECT_INK[key] ?? PACK_INK[key]) !== undefined;
-const SOFT_EDGE = new Set(['christmas-cracker', 'christmas-film', 'santa-delivery', 'birthday-bouquet', 'tree-lights', 'surprise-party', 'front-door', 'christmas-tree', 'wedding-arch']);
+const SOFT_EDGE = new Set(['christmas-cracker', 'christmas-film', 'santa-delivery', 'birthday-bouquet', 'tree-lights', 'surprise-party', 'front-door', 'christmas-tree', 'wedding-arch', 'velvet-rose', 'secret-garden']);
 const softEdge = (key: string): React.CSSProperties | undefined => SOFT_EDGE.has(key) ? { WebkitMaskImage: 'radial-gradient(closest-side, #000 70%, transparent 100%)', maskImage: 'radial-gradient(closest-side, #000 70%, transparent 100%)' } : undefined;
 const FALLBACK = { font: 'font-display font-bold', ink: '#14213D', flap: '#DCE4F7', envelope: '#FFFFFF', seal: '#C8102E', mark: '✉' };
 
 export function Stamp({ template, size = 'md' }: { template: CardTemplateInfo; size?: 'md' | 'lg' }) {
   const look = LOOKS[template.key] || FALLBACK;
-  const bq = BOUQUETS[template.key];
   const inkOf = OBJECT_INK[template.key] ?? PACK_INK[template.key];
   const obj = inkOf ? { ink: inkOf } : undefined;
+  const bq = obj ? undefined : BOUQUETS[template.key];
   const big = size === 'lg';
   return (
     <div className="stamp" style={{ ['--perf' as string]: big ? '8px' : '6px' }}>
@@ -93,9 +95,9 @@ export function Stamp({ template, size = 'md' }: { template: CardTemplateInfo; s
 /** Just the artwork (no tile, no text) so other layouts can use it. */
 export function DesignArt({ template, plain = false }: { template: CardTemplateInfo; plain?: boolean }) {
   const look = LOOKS[template.key] || FALLBACK;
-  const bq = BOUQUETS[template.key];
   const inkOf = OBJECT_INK[template.key] ?? PACK_INK[template.key];
   const obj = inkOf ? { ink: inkOf } : undefined;
+  const bq = obj ? undefined : BOUQUETS[template.key];
   if (bq) return (<><FlowerDefs /><Bouquet palette={bq.palette} bloom={false} className="w-full h-auto" /></>);
   if (obj) return <img src={`/thumbs/${template.key}.png`} alt="" loading="lazy" draggable={false} style={plain ? undefined : softEdge(template.key)} className="w-full h-auto select-none" />;
   return (
