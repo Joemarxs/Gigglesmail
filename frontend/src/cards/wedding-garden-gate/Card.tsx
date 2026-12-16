@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
-import { Calendar, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { AnimatePresence, animate, motion, useMotionValue, useScroll, useTransform } from 'framer-motion';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { AudioDock, useCardAudio } from '@/templates/shared/audio';
 import { RichText, isSafeUrl } from '@/templates/shared/RichText';
 import { downloadIcs, googleUrl, weddingEvents, type CalEvent } from './calendar';
@@ -28,8 +28,6 @@ const SCRIPT = "font-['Great_Vibes']", SERIF = "font-['Cormorant_Garamond']";
 const EW = 1210, EH = 869, FLAP_H = 640;
 const SEAL = { u: 0.507, v: 0.7, w: 0.2 };        // the wax seal on the tip of the flap (fractions of the envelope)
 const GATE_AR = 976 / 1026;                       // the two gate leaves together
-const CARD_AR = 847 / 1186;                       // the invitation card picture
-const TAB_H = 50;
 
 /** A guest's name from the share link (?to=Name), so one card can greet each person. */
 function guestFromLink() {
@@ -37,7 +35,6 @@ function guestFromLink() {
 }
 
 type Phase = 'closed' | 'flipping' | 'opening' | 'transition' | 'gate' | 'swinging' | 'ready';
-type TabId = 'invite' | 'day' | 'photos' | 'details';
 
 export default function WeddingGardenGate({ content }: { content: Content }) {
   const audio = useCardAudio();
@@ -48,7 +45,7 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
   const [size, setSize] = useState({ w: 390, h: 780 });
   const [phase, setPhase] = useState<Phase>('closed');
   const [flapUp, setFlapUp] = useState(false);
-  const [tab, setTab] = useState<TabId>('invite');
+  const [walkKey, setWalkKey] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [cal, setCal] = useState<{ ev: CalEvent; remind: string } | null>(null);
   const guest = useMemo(guestFromLink, []);
@@ -56,7 +53,7 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
   const reduce = useMemo(() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } }, []);
 
   const turn = useMotionValue(0), flap = useMotionValue(0), sealIn = useMotionValue(0), crack = useMotionValue(0);
-  const tableK = useMotionValue(0), zoom = useMotionValue(0), gateK = useMotionValue(0), arrive = useMotionValue(0), tabsO = useMotionValue(0), dim = useMotionValue(0);
+  const tableK = useMotionValue(0), zoom = useMotionValue(0), gateK = useMotionValue(0), arrive = useMotionValue(0), dim = useMotionValue(0);
 
   useLayoutEffect(() => {
     const el = root.current; if (!el) return;
@@ -67,7 +64,7 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
   }, []);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
-    ['table', 'table_p', 'front', 'body', 'flap_front', 'lining', 'inside', 'seal', 'gate', 'garden', 'garden_p', 'card', 'petals'].forEach((n) => { const i = new Image(); i.src = `${P}${n}.webp`; });
+    ['table', 'table_p', 'front', 'body', 'flap_front', 'lining', 'inside', 'seal', 'gate', 'garden', 'garden_p', 'petals'].forEach((n) => { const i = new Image(); i.src = `${P}${n}.webp`; });
   }, []);
   useEffect(() => flap.on('change', (v) => { if (v > 92) setFlapUp(true); }), [flap]);
 
@@ -80,10 +77,7 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
     const portrait = w / h < 1;
     const gateH = Math.min(h * 0.66, (w * 0.96) / GATE_AR, 780), gateW = gateH * GATE_AR;
     const gateBase = h * (portrait ? 0.8 : 0.86), gateTop = gateBase - gateH, gateL = (w - gateW) / 2;
-    const availH = h - TAB_H - 46;
-    const cardH = Math.min(availH, (w * 0.94) / CARD_AR, 800), cardW = cardH * CARD_AR;
-    const cardTop = Math.max(14, (h - (cardH + TAB_H + 12)) / 2), cardLeft = (w - cardW) / 2;
-    return { w, h, envW, envH, envL, envTop, flapPx, gateH, gateW, gateBase, gateTop, gateL, cardW, cardH, cardTop, cardLeft, u: clamp(cardW / 366, 0.82, 1.5), portrait };
+    return { w, h, envW, envH, envL, envTop, flapPx, gateH, gateW, gateBase, gateTop, gateL, portrait };
   }, [size]);
   const gRef = useRef(g); gRef.current = g;
 
@@ -107,12 +101,9 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
   const leftRot = useTransform(gateK, (v) => v * 104), rightRot = useTransform(gateK, (v) => -v * 104);
   const leavesO = useTransform(gateK, [0, 0.72, 1], [1, 1, 0]);
   const plaqueO = useTransform(gateK, [0, 0.18], [1, 0]);
-  // the invitation arriving on the path
-  const suiteY = useTransform(arrive, [0, 1], [g.h * 0.34, 0]);
-  const suiteS = useTransform(arrive, [0, 1], [0.86, 1]);
-  const suiteO = useTransform(arrive, [0, 0.35, 1], [0, 1, 1]);
-  const contentO = useTransform(arrive, [0.3, 0.8], [0, 1]);
-  const decorO = useTransform(arrive, [0.5, 1], [0, 1]);
+  // the garden walk fades in on the path
+  const walkY = useTransform(arrive, [0, 1], [g.h * 0.08, 0]);
+  const walkO = useTransform(arrive, [0, 0.6, 1], [0, 1, 1]);
 
   const open = async () => {
     if (phase !== 'closed') return;
@@ -144,16 +135,14 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
     if (!reduce) { const G = gRef.current; burst.current?.(G.w / 2, G.gateTop + G.gateH * 0.35, G.gateW * 0.45, 46); }
     await sleep(reduce ? 200 : 1100); if (!alive.current) return;
     animate(dim, 1, { duration: 1.2 });
-    animate(arrive, 1, { duration: reduce ? 0.3 : 1.5, ease: [0.3, 0.1, 0.2, 1] });
-    await sleep(reduce ? 350 : 1300); if (!alive.current) return;
-    animate(tabsO, 1, { duration: 0.6 });
-    await sleep(reduce ? 100 : 500); if (!alive.current) return;
+    animate(arrive, 1, { duration: reduce ? 0.3 : 1.6, ease: [0.3, 0.1, 0.2, 1] });
+    await sleep(reduce ? 350 : 1500); if (!alive.current) return;
     setPhase('ready');
   };
 
   const replay = () => {
-    setPhase('closed'); setFlapUp(false); setTab('invite'); setLightbox(null); setCal(null);
-    turn.set(0); flap.set(0); sealIn.set(0); crack.set(0); tableK.set(0); zoom.set(0); gateK.set(0); arrive.set(0); tabsO.set(0); dim.set(0);
+    setPhase('closed'); setFlapUp(false); setWalkKey((k) => k + 1); setLightbox(null); setCal(null);
+    turn.set(0); flap.set(0); sealIn.set(0); crack.set(0); tableK.set(0); zoom.set(0); gateK.set(0); arrive.set(0); dim.set(0);
   };
 
   // Rose petals and eucalyptus leaves burst out and drift down.
@@ -200,17 +189,6 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
     };
     return () => { cancelAnimationFrame(raf); burst.current = null; };
   }, []);
-
-  const tabs = useMemo(() => {
-    const hasDay = (content.schedule || []).some((r) => r.title);
-    const hasPhotos = (content.photos || []).some((p) => isSafeUrl(p.url));
-    return [
-      { id: 'invite' as TabId, label: 'Invitation' },
-      ...(hasDay ? [{ id: 'day' as TabId, label: 'The Day' }] : []),
-      ...(hasPhotos ? [{ id: 'photos' as TabId, label: 'Our Moments' }] : []),
-      { id: 'details' as TabId, label: 'Details' },
-    ];
-  }, [content.schedule, content.photos]);
 
   const names = [content.partner1, content.partner2].map((s) => (s || '').trim()).filter(Boolean).join(' & ') || 'Our wedding';
   const events = useMemo(() => weddingEvents({
@@ -268,14 +246,9 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
         </>
       )}
 
-      {/* ───────── the invitation suite (arrives on the garden path) ───────── */}
-      <motion.div className="absolute" style={{ left: g.cardLeft, top: g.cardTop, width: g.cardW, height: g.cardH, y: suiteY, scale: suiteS, opacity: suiteO, transformOrigin: '50% 50%', zIndex: 5, pointerEvents: phase === 'ready' ? 'auto' : 'none' }}>
-        <Suite c={content} g={g} tab={tab} tabs={tabs} setTab={setTab} guest={who} contentO={contentO} decorO={decorO} events={events}
-          onCal={askCal} onPhoto={(i) => setLightbox(i)} onReplay={replay} ready={phase === 'ready'} />
-      </motion.div>
-
-      <motion.div className="absolute left-0 right-0 flex justify-center" style={{ top: g.cardTop + g.cardH + 12, height: TAB_H - 6, opacity: tabsO, zIndex: 5, pointerEvents: phase === 'ready' ? 'auto' : 'none' }}>
-        <TabBar tabs={tabs} tab={tab} setTab={setTab} />
+      {/* ───────── the garden walk: one long scroll ───────── */}
+      <motion.div key={walkKey} className="absolute inset-0" style={{ y: walkY, opacity: walkO, zIndex: 5, pointerEvents: phase === 'ready' ? 'auto' : 'none' }}>
+        <Walk c={content} h={g.h} guest={who} events={events} onCal={askCal} onPhoto={(i) => setLightbox(i)} onReplay={replay} />
       </motion.div>
 
       {/* ───────── the linen table with the envelope (slides away) ───────── */}
@@ -342,259 +315,81 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
   );
 }
 
-/* ═════════ The tabs under the card ═════════ */
+/* ═════════ The garden walk: one long scroll ═════════ */
 
-function TabBar({ tabs, tab, setTab }: { tabs: { id: TabId; label: string }[]; tab: TabId; setTab: (t: TabId) => void }) {
-  return (
-    <div role="tablist" aria-label="Wedding invitation" className="flex items-center rounded-full px-2" style={{ background: 'rgba(250,246,236,.86)', border: `1px solid ${GOLD_SOFT}`, boxShadow: '0 6px 16px rgba(70,56,30,.22)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', height: 42 }}>
-      {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-          className={`${SERIF} italic relative whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A58640] rounded-full`}
-          style={{ padding: '0 clamp(8px, 2.6vw, 18px)', height: 38, fontSize: 'clamp(15px, 4.1vw, 18px)', fontWeight: tab === t.id ? 700 : 500, color: tab === t.id ? SAGE : MUTED }}>
-          {t.label}
-          {tab === t.id && <motion.span layoutId="wtab" className="absolute left-3 right-3" style={{ bottom: 5, height: 2, background: GOLD, borderRadius: 2 }} />}
-        </button>
-      ))}
-    </div>
-  );
-}
+const TILT = [-2.6, 2.2, -1.4, 2.9, -2.1, 1.5, -3, 1.9, -1.1, 2.5, -1.8, 1.3];
 
-/* ═════════ The stack of cards ═════════ */
+/** A hand-torn top edge for the paper, the same every time. */
+const TORN = (() => {
+  const pts: string[] = ['0 7px'];
+  for (let i = 1; i < 80; i++) pts.push(`${((i / 80) * 100).toFixed(2)}% ${(3 + 3.2 * Math.sin(i * 2.3) + 2.2 * Math.sin(i * 5.1 + 1)).toFixed(1)}px`);
+  pts.push('100% 6px', '100% 100%', '0 100%');
+  return `polygon(${pts.join(',')})`;
+})();
 
-type Geo = { w: number; h: number; cardW: number; cardH: number; u: number };
-
-function Suite({ c, g, tab, tabs, setTab, guest, contentO, decorO, events, onCal, onPhoto, onReplay, ready }: {
-  c: Content; g: Geo; tab: TabId; tabs: { id: TabId; label: string }[]; setTab: (t: TabId) => void; guest: string;
-  contentO: ReturnType<typeof useMotionValue<number>>; decorO: ReturnType<typeof useMotionValue<number>>;
-  events: ReturnType<typeof weddingEvents>; onCal: (e: CalEvent | null | undefined) => void; onPhoto: (i: number) => void; onReplay: () => void; ready: boolean;
-}) {
-  const shadow = 'drop-shadow(0 14px 18px rgba(70,56,30,.34)) drop-shadow(0 2px 3px rgba(70,56,30,.28))';
-  const tabIdx = tabs.findIndex((t) => t.id === tab);
-  const go = (d: number) => setTab(tabs[(tabIdx + d + tabs.length) % tabs.length].id);
-  // which way the cards move: the same way as the tab that was chosen (or the swipe)
-  const dirRef = useRef(1), prevIdx = useRef(tabIdx);
-  if (prevIdx.current !== tabIdx) { dirRef.current = tabIdx > prevIdx.current ? 1 : -1; prevIdx.current = tabIdx; }
-  // swipe left or right on a card to turn to the next or previous one (not on the photo stack, which swipes its own photos)
-  const start = useRef<{ x: number; y: number; t: number } | null>(null);
-  const swipe = {
-    down: (e: React.PointerEvent) => { start.current = (e.target as HTMLElement).closest('[data-noswipe]') || !ready ? null : { x: e.clientX, y: e.clientY, t: Date.now() }; },
-    up: (e: React.PointerEvent) => {
-      const s0 = start.current; start.current = null; if (!s0 || tabs.length < 2) return;
-      const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - s0.t < 900) go(dx < 0 ? 1 : -1);
-    },
-    cancel: () => { start.current = null; },
-  };
-  return (
-    <div className="absolute inset-0">
-      {/* the cards underneath, so it looks like a stack */}
-      <motion.div aria-hidden className="absolute inset-0" style={{ opacity: decorO }}>
-        <img src={`${P}card.webp`} alt="" draggable={false} className={FILL} style={{ transform: 'rotate(-3.2deg) translate(-2.2%, 1.2%)', filter: `${shadow} brightness(.97)` }} />
-        <img src={`${P}card.webp`} alt="" draggable={false} className={FILL} style={{ transform: 'rotate(2.4deg) translate(2%, 0.8%)', filter: `${shadow} brightness(.985)` }} />
-      </motion.div>
-      <AnimatePresence initial={false} custom={dirRef.current}>
-        <motion.div key={tab} custom={dirRef.current} className="absolute inset-0" variants={FACE} initial="enter" animate="show" exit="leave"
-          style={{ touchAction: 'pan-y' }} onPointerDown={swipe.down} onPointerUp={swipe.up} onPointerCancel={swipe.cancel}>
-          <img src={`${P}card.webp`} alt="" draggable={false} className={FILL} style={{ filter: shadow }} />
-          <motion.div className="absolute inset-0" style={{ opacity: ready ? 1 : contentO }}>
-            {tab === 'invite' && <InviteFace c={c} u={g.u} cardW={g.cardW} guest={guest} canCal={!!events} onCal={() => onCal(events?.day)} />}
-            {tab === 'day' && <DayFace c={c} u={g.u} events={events} onCal={onCal} />}
-            {tab === 'photos' && <PhotosFace c={c} u={g.u} cardW={g.cardW} cardH={g.cardH} onPhoto={onPhoto} />}
-            {tab === 'details' && <DetailsFace c={c} u={g.u} guest={guest} onReplay={onReplay} />}
-          </motion.div>
-        </motion.div>
-      </AnimatePresence>
-      {ready && tabs.length > 1 && (
-        <>
-          <button type="button" aria-label="Previous card" onClick={() => go(-1)} className="absolute top-1/2 -translate-y-1/2 hidden md:flex items-center justify-center rounded-full"
-            style={{ left: -54, width: 40, height: 40, background: 'rgba(250,246,236,.86)', border: `1px solid ${GOLD_SOFT}`, color: SAGE }}><ChevronLeft size={20} /></button>
-          <button type="button" aria-label="Next card" onClick={() => go(1)} className="absolute top-1/2 -translate-y-1/2 hidden md:flex items-center justify-center rounded-full"
-            style={{ right: -54, width: 40, height: 40, background: 'rgba(250,246,236,.86)', border: `1px solid ${GOLD_SOFT}`, color: SAGE }}><ChevronRight size={20} /></button>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** The writing area of a card: stays clear of the gold sprigs in the corners and scrolls if the words need more room. */
-function Page({ children, centre = false, u }: { children: React.ReactNode; centre?: boolean; u: number }) {
-  return (
-    <div className="absolute overflow-y-auto overflow-x-hidden text-center" style={{ left: '11.5%', right: '11.5%', top: '15%', bottom: '15%', scrollbarWidth: 'none', overscrollBehavior: 'contain', WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 16px), transparent)', maskImage: 'linear-gradient(to bottom, #000 calc(100% - 16px), transparent)' }}>
-      <div className={centre ? 'flex flex-col justify-center' : ''} style={{ minHeight: '100%', paddingBottom: 22 * u }}>{children}</div>
-    </div>
-  );
-}
-
-/** For a card that should never scroll: the words shrink a little if the screen is short. */
-function Fit({ children }: { children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
-  const [s, setS] = useState(1);
-  useLayoutEffect(() => {
-    const b = box.current, i = inner.current; if (!b || !i) return;
-    const calc = () => { const k = Math.min(1, b.clientHeight / Math.max(i.scrollHeight, 1)); setS((p) => (Math.abs(p - k) > 0.003 ? k : p)); };
-    calc();
-    const ro = new ResizeObserver(calc); ro.observe(b); ro.observe(i);
-    return () => ro.disconnect();
-  }, []);
-  return (
-    <div ref={box} className="absolute flex items-center justify-center" style={{ left: '11.5%', right: '11.5%', top: '14%', bottom: '13%' }}>
-      <div ref={inner} className="w-full text-center" style={{ transform: `scale(${s})`, transformOrigin: '50% 50%' }}>{children}</div>
-    </div>
-  );
-}
-
-const Rule = ({ u, w = '46%' }: { u: number; w?: string }) => (
-  <div aria-hidden className="mx-auto flex items-center justify-center gap-2" style={{ width: w, margin: `${7 * u}px auto` }}>
-    <span style={{ flex: 1, height: 1, background: `linear-gradient(90deg, transparent, ${GOLD})` }} />
-    <svg width={8 * u} height={8 * u} viewBox="0 0 10 10"><path d="M5 0 L10 5 L5 10 L0 5 Z" fill={GOLD} /></svg>
-    <span style={{ flex: 1, height: 1, background: `linear-gradient(270deg, transparent, ${GOLD})` }} />
-  </div>
+const Sprig = () => (
+  <svg aria-hidden width="120" height="22" viewBox="0 0 120 22" className="mx-auto block" style={{ margin: '4px auto' }}>
+    <path d="M4 11 H50 M70 11 H116" stroke={GOLD} strokeWidth="1" fill="none" />
+    <path d="M60 3 L66 11 L60 19 L54 11 Z" fill={GOLD} />
+    <path d="M46 11 q-6 -7 -12 -3 q6 6 12 3 M46 11 q-6 7 -12 3 q6 -6 12 -3 M74 11 q6 -7 12 -3 q-6 6 -12 3 M74 11 q6 7 12 3 q-6 -6 -12 -3" fill="none" stroke={GOLD} strokeWidth="1" />
+  </svg>
 );
 
-const pill = (u: number, solid = false): React.CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7 * u, padding: `${7 * u}px ${16 * u}px`, borderRadius: 999, fontSize: 17 * u, fontWeight: 700,
-  color: solid ? '#FBF7EA' : SAGE, background: solid ? `linear-gradient(180deg, #6b7c5c, ${SAGE})` : 'rgba(255,252,243,.55)', border: solid ? 'none' : `1px solid ${GOLD}`, boxShadow: solid ? '0 4px 10px rgba(60,75,48,.35)' : 'none', cursor: 'pointer',
-});
+function Reveal({ children, delay = 0, root }: { children: React.ReactNode; delay?: number; root: React.RefObject<HTMLDivElement | null> }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15, root: root as React.RefObject<Element> }} transition={{ duration: 0.7, delay, ease: [0.25, 0.8, 0.3, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
 
-function InviteFace({ c, u, cardW, guest, canCal, onCal }: { c: Content; u: number; cardW: number; guest: string; canCal: boolean; onCal: () => void }) {
+function Walk({ c, h, guest, events, onCal, onPhoto, onReplay }: {
+  c: Content; h: number; guest: string; events: ReturnType<typeof weddingEvents>;
+  onCal: (e: CalEvent | null | undefined) => void; onPhoto: (i: number) => void; onReplay: () => void;
+}) {
+  const sc = useRef<HTMLDivElement>(null);
+  const { scrollY } = useScroll({ container: sc });
+  const heroO = useTransform(scrollY, [0, h * 0.5], [1, 0]);
+  const heroY = useTransform(scrollY, [0, h], [0, -70]);
+  const veil = useTransform(scrollY, [0, h * 0.9], [0.22, 0.5]);
+  const veilBg = useTransform(veil, (v) => `linear-gradient(to bottom, rgba(18,28,12,${(v * 0.7).toFixed(3)}), rgba(18,28,12,${v.toFixed(3)}))`);
+  const navO = useTransform(scrollY, [h * 0.35, h * 0.7], [0, 1]);
+  const [navOn, setNavOn] = useState(false);
+  useEffect(() => navO.on('change', (v) => setNavOn(v > 0.5)), [navO]);
+  const [active, setActive] = useState('top');
+
   const p1 = (c.partner1 || '').trim(), p2 = (c.partner2 || '').trim();
-  const longest = Math.max(p1.length, p2.length, 4);
-  const nameSize = clamp((cardW * 0.77) / (longest * 0.46), 28 * u, 46 * u);
-  return (
-    <Fit>
-      {guest && <p className={SCRIPT} style={{ fontSize: 24 * u, color: GOLD, lineHeight: 1.1, marginBottom: 4 * u }}>Dear {guest},</p>}
-      {c.intro && <p className={`${SERIF} italic`} style={{ fontSize: 16 * u, color: MUTED, lineHeight: 1.25 }}>{c.intro}</p>}
-      <div style={{ marginTop: 4 * u }}>
-        {p1 && <p className={SCRIPT} style={{ fontSize: nameSize, lineHeight: 1.02, color: SAGE }}>{p1}</p>}
-        {p1 && p2 && <p className={SCRIPT} style={{ fontSize: nameSize * 0.5, lineHeight: 0.8, color: GOLD }}>&amp;</p>}
-        {p2 && <p className={SCRIPT} style={{ fontSize: nameSize, lineHeight: 1.02, color: SAGE }}>{p2}</p>}
-      </div>
-      {c.request && <p className={`${SERIF} italic`} style={{ fontSize: 16.5 * u, lineHeight: 1.3, marginTop: 6 * u }}>{c.request}</p>}
-      <Rule u={u} />
-      {c.dateText && <p className={SERIF} style={{ fontSize: 21 * u, fontWeight: 700, color: INK, lineHeight: 1.2 }}>{c.dateText}</p>}
-      {c.timeText && <p className={SERIF} style={{ fontSize: 17 * u, color: INK }}>{c.timeText}</p>}
-      {c.venue && <p className={`${SERIF} italic`} style={{ fontSize: 19 * u, marginTop: 6 * u, lineHeight: 1.2 }}>{c.venue}</p>}
-      {c.address && <p className={SERIF} style={{ fontSize: 14.5 * u, color: MUTED, lineHeight: 1.25 }}>{c.address}</p>}
-      {canCal && (
-        <div style={{ marginTop: 11 * u }}>
-          <button type="button" onClick={onCal} className={SERIF} style={pill(u, true)}><Calendar size={16 * u} strokeWidth={2} />Add to calendar</button>
-        </div>
-      )}
-    </Fit>
-  );
-}
-
-function DayFace({ c, u, events, onCal }: { c: Content; u: number; events: ReturnType<typeof weddingEvents>; onCal: (e: CalEvent | null | undefined) => void }) {
-  const rows = (c.schedule || []).map((r, i) => ({ r, i })).filter(({ r }) => r.title || r.time);
-  return (
-    <Page u={u}>
-      <p className={SCRIPT} style={{ fontSize: 40 * u, color: SAGE, lineHeight: 1.05 }}>The Day</p>
-      {c.dateText && <p className={`${SERIF} italic`} style={{ fontSize: 16 * u, color: MUTED }}>{c.dateText}</p>}
-      {events && (
-        <div style={{ marginTop: 7 * u }}>
-          <button type="button" onClick={() => onCal(events.day)} className={SERIF} style={pill(u, true)}><Calendar size={16 * u} strokeWidth={2} />Add the whole day</button>
-        </div>
-      )}
-      <ol className="text-left relative" style={{ margin: `${12 * u}px 0 0`, padding: 0, listStyle: 'none' }}>
-        <span aria-hidden className="absolute" style={{ left: 4.5 * u, top: 8 * u, bottom: 8 * u, width: 1, background: `linear-gradient(to bottom, ${GOLD}, ${GOLD_SOFT})` }} />
-        {rows.map(({ r, i }) => {
-          const ev = events?.moments[i];
-          return (
-            <li key={i} className="relative flex items-start" style={{ paddingLeft: 20 * u, paddingBottom: 12 * u, gap: 6 * u }}>
-              <span aria-hidden className="absolute rounded-full" style={{ left: 0, top: 7 * u, width: 10 * u, height: 10 * u, background: '#F4EEDF', border: `1.5px solid ${GOLD}` }} />
-              <div className="flex-1 min-w-0">
-                {r.time && <p className={SERIF} style={{ fontSize: 15 * u, fontWeight: 700, color: SAGE, lineHeight: 1.2 }}>{r.time}</p>}
-                {r.title && <p className={SERIF} style={{ fontSize: 18.5 * u, fontWeight: 600, lineHeight: 1.2, color: INK }}>{r.title}</p>}
-                {r.note && <p className={`${SERIF} italic`} style={{ fontSize: 14.5 * u, color: MUTED, lineHeight: 1.25 }}>{r.note}</p>}
-              </div>
-              {ev && (
-                <button type="button" onClick={() => onCal(ev)} aria-label={`Add ${r.title} to your calendar`} className="shrink-0 flex items-center justify-center rounded-full"
-                  style={{ width: 30 * u, height: 30 * u, marginTop: 2 * u, color: SAGE, border: `1px solid ${GOLD}`, background: 'rgba(255,252,243,.6)' }}><Plus size={16 * u} strokeWidth={2.2} /></button>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </Page>
-  );
-}
-
-/** Reads each photo's shape, so a photo is never cropped. */
-function useRatios(urls: string[]) {
-  const [r, setR] = useState<Record<string, number>>({});
-  const key = urls.join('|');
-  useEffect(() => {
-    let live = true;
-    urls.forEach((u) => { const i = new Image(); i.onload = () => live && setR((o) => (o[u] ? o : { ...o, [u]: i.naturalWidth / Math.max(i.naturalHeight, 1) })); i.src = u; });
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return r;
-}
-
-const EXIT = { out: (d: number) => ({ opacity: 0, x: d * 280, rotate: d * 16, transition: { duration: 0.4 } }) };
-const FACE = {
-  enter: (d: number) => ({ opacity: 0, x: d * 70, rotate: d * 1.6 }),
-  show: { opacity: 1, x: 0, rotate: 0, transition: { duration: 0.5, ease: [0.25, 0.8, 0.3, 1] } },
-  leave: { opacity: 0, transition: { duration: 0.1 } },
-};
-const TILT = [-3, 2.5, -1.5, 3.2, -2.4, 1.6, -3.4, 2.1, -1.2, 2.8, -2, 1.4];
-
-function PhotosFace({ c, u, cardW, cardH, onPhoto }: { c: Content; u: number; cardW: number; cardH: number; onPhoto: (i: number) => void }) {
   const photos = (c.photos || []).filter((p) => isSafeUrl(p.url));
-  const ratios = useRatios(photos.map((p) => p.url));
-  const [i, setI] = useState(0);
-  const [dir, setDir] = useState(1);
-  const n = photos.length;
-  const step = (d: number) => { setDir(d); setI((x) => (x + d + n) % n); };
-  const areaW = cardW * 0.77 * 0.94, areaH = cardH * 0.7 - 92 * u;
-  const frame = (url: string) => {
-    const r = ratios[url] || 1, padX = 7 * u, padT = 7 * u, padB = 24 * u;
-    let pw = areaW - 2 * padX, ph = pw / r;
-    if (ph > areaH - padT - padB) { ph = areaH - padT - padB; pw = ph * r; }
-    return { pw, ph, padX, padT, padB };
+  const rows = (c.schedule || []).map((r, i) => ({ r, i })).filter(({ r }) => r.title || r.time);
+  const hasDay = rows.length > 0 || !!events;
+  const sections = [
+    { id: 'top', label: 'Invitation', show: true },
+    { id: 'day', label: 'The Day', show: hasDay },
+    { id: 'moments', label: 'Our Moments', show: photos.length > 0 },
+    { id: 'details', label: 'Details', show: true },
+  ].filter((x) => x.show);
+  const jump = (id: string) => {
+    const el = sc.current?.querySelector<HTMLElement>(`[data-sec="${id}"]`); if (!el || !sc.current) return;
+    sc.current.scrollTo({ top: id === 'top' ? 0 : el.getBoundingClientRect().top - sc.current.getBoundingClientRect().top + sc.current.scrollTop - 24, behavior: 'smooth' });
   };
-  const item = (k: number) => {
-    const idx = (i + k) % n, p = photos[idx], f = frame(p.url);
-    return { idx, p, f };
-  };
-  return (
-    <div className="absolute" style={{ left: '11.5%', right: '11.5%', top: '15%', bottom: '15%' }}>
-      <p className={`${SCRIPT} text-center`} style={{ fontSize: 40 * u, color: SAGE, lineHeight: 1.05 }}>Our Moments</p>
-      <div data-noswipe className="relative" style={{ height: `calc(100% - ${88 * u}px)`, marginTop: 6 * u }}>
-        <AnimatePresence custom={dir} initial={false}>
-          {[Math.min(2, n - 1), Math.min(1, n - 1), 0].filter((k, j, a) => a.indexOf(k) === j).map((k) => {
-            const { idx, p, f } = item(k);
-            const front = k === 0;
-            return (
-              <motion.div key={idx} custom={dir} className="absolute left-1/2 top-1/2"
-                style={{ width: f.pw + 2 * f.padX, marginLeft: -(f.pw + 2 * f.padX) / 2, marginTop: -(f.ph + f.padT + f.padB) / 2, zIndex: 3 - k, cursor: front ? 'pointer' : 'default', touchAction: 'pan-y' }}
-                initial={{ opacity: 0, scale: 0.9, rotate: TILT[idx % 12] * 1.6 }}
-                animate={{ opacity: 1 - k * 0.1, scale: 1 - k * 0.05, rotate: front ? TILT[idx % 12] : TILT[(idx + 5) % 12] * 1.9, y: -k * 7 * u, x: 0 }}
-                variants={EXIT} exit="out"
-                transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-                drag={front && n > 1 ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6}
-                onDragEnd={(_, info) => { if (info.offset.x < -50) step(1); else if (info.offset.x > 50) step(-1); }}
-                onTap={front ? () => onPhoto(idx) : undefined}>
-                <div style={{ background: '#FDFBF4', padding: `${f.padT}px ${f.padX}px ${f.padB}px`, boxShadow: '0 6px 14px rgba(70,56,30,.34), 0 1px 2px rgba(70,56,30,.4)' }}>
-                  <img src={p.url} alt={p.caption || ''} draggable={false} className="block select-none" style={{ width: f.pw, height: f.ph, objectFit: 'contain', background: '#EFEADB' }} />
-                  <p className={`${SCRIPT} text-center truncate`} style={{ fontSize: 17 * u, lineHeight: `${f.padB - 2}px`, height: f.padB - 2, color: MUTED, marginBottom: -f.padB + 2 }}>{p.caption}</p>
-                </div>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </div>
-      <div className="flex items-center justify-center" style={{ gap: 14 * u, height: 36 * u }}>
-        {n > 1 && <button type="button" aria-label="Previous photo" onClick={() => step(-1)} className="flex items-center justify-center rounded-full" style={{ width: 30 * u, height: 30 * u, color: SAGE, border: `1px solid ${GOLD}` }}><ChevronLeft size={16 * u} /></button>}
-        <p className={`${SERIF} italic`} style={{ fontSize: 16 * u, color: MUTED, minWidth: 60 * u, textAlign: 'center' }}>{n > 1 ? `${i + 1} of ${n}` : 'Tap to enlarge'}</p>
-        {n > 1 && <button type="button" aria-label="Next photo" onClick={() => step(1)} className="flex items-center justify-center rounded-full" style={{ width: 30 * u, height: 30 * u, color: SAGE, border: `1px solid ${GOLD}` }}><ChevronRight size={16 * u} /></button>}
-      </div>
-    </div>
-  );
-}
+  useEffect(() => {
+    const box = sc.current; if (!box) return;
+    const on = () => {
+      let cur = 'top';
+      for (const s of sections) {
+        const el = box.querySelector<HTMLElement>(`[data-sec="${s.id}"]`); if (!el) continue;
+        if (el.getBoundingClientRect().top - box.getBoundingClientRect().top < box.clientHeight * 0.4) cur = s.id;
+      }
+      setActive(cur);
+    };
+    box.addEventListener('scroll', on, { passive: true }); on();
+    return () => box.removeEventListener('scroll', on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasDay, photos.length]);
 
-function DetailsFace({ c, u, guest, onReplay }: { c: Content; u: number; guest: string; onReplay: () => void }) {
+  const longest = Math.max(p1.length, p2.length, 4);
+  const nameSize = `clamp(54px, ${Math.min(17, 150 / longest)}vw, 104px)`;
+  const SHADOW = '0 2px 14px rgba(14,22,8,.7), 0 1px 2px rgba(14,22,8,.6)';
   const q = encodeURIComponent([c.venue, c.address].filter(Boolean).join(', '));
   const mapUrl = isSafeUrl(c.mapLink) && /^https?:\/\//i.test(c.mapLink) ? c.mapLink : `https://www.google.com/maps/search/?api=1&query=${q}`;
   const raw = (c.rsvpPhone || '').replace(/\D/g, '');
@@ -603,52 +398,179 @@ function DetailsFace({ c, u, guest, onReplay }: { c: Content; u: number; guest: 
     const me = guest ? `This is ${guest}. ` : '';
     return `https://wa.me/${phone}?text=${encodeURIComponent(yes ? `${me}Thank you for the invitation. I will be there!` : `${me}Thank you for the invitation. Sadly I cannot make it.`)}`;
   };
-  const label = (s: string) => <p className={`${SERIF} italic`} style={{ fontSize: 15 * u, color: GOLD, fontWeight: 600, marginBottom: 1 * u }}>{s}</p>;
+  const head = (t: string, sub?: string) => (
+    <div className="text-center" style={{ marginBottom: 22 }}>
+      <p className={SCRIPT} style={{ fontSize: 'clamp(46px, 13vw, 64px)', color: SAGE, lineHeight: 1.05 }}>{t}</p>
+      {sub && <p className={`${SERIF} italic`} style={{ fontSize: 18, color: MUTED }}>{sub}</p>}
+    </div>
+  );
+  const label = (t: string) => <p className={`${SERIF} italic`} style={{ fontSize: 18, color: GOLD, fontWeight: 600, marginBottom: 2 }}>{t}</p>;
+
   return (
-    <Page u={u}>
-      <p className={SCRIPT} style={{ fontSize: 40 * u, color: SAGE, lineHeight: 1.05 }}>Details</p>
-      {(c.venue || c.address) && (
-        <div style={{ marginTop: 8 * u }}>
-          <Rule u={u} w="30%" />
-          {label('Where')}
-          {c.venue && <p className={SERIF} style={{ fontSize: 19 * u, fontWeight: 700, lineHeight: 1.2 }}>{c.venue}</p>}
-          {c.address && <p className={SERIF} style={{ fontSize: 15.5 * u, color: MUTED, lineHeight: 1.25 }}>{c.address}</p>}
-          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={SERIF} style={{ ...pill(u), marginTop: 7 * u, textDecoration: 'none' }}>Show on the map</a>
-        </div>
-      )}
-      {(phone || c.rsvpBy) && (
-        <div style={{ marginTop: 6 * u }}>
-          <Rule u={u} w="30%" />
-          <p className={SCRIPT} style={{ fontSize: 30 * u, color: SAGE, lineHeight: 1.1 }}>Will you join us?</p>
-          {c.rsvpBy && <p className={`${SERIF} italic`} style={{ fontSize: 16 * u, color: MUTED }}>{c.rsvpBy}</p>}
-          {phone && (
-            <div className="flex flex-wrap justify-center" style={{ gap: 8 * u, marginTop: 7 * u }}>
-              <a href={wa(true)} target="_blank" rel="noopener noreferrer" className={SERIF} style={{ ...pill(u, true), textDecoration: 'none' }}>I will be there</a>
-              <a href={wa(false)} target="_blank" rel="noopener noreferrer" className={SERIF} style={{ ...pill(u), textDecoration: 'none' }}>I cannot make it</a>
+    <div className="absolute inset-0">
+      <motion.div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: veilBg }} />
+      <div ref={sc} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'none', overscrollBehavior: 'contain' }} data-noswipe>
+        {/* the invitation, written across the garden */}
+        <section data-sec="top" className="relative flex flex-col items-center justify-center text-center px-6" style={{ height: h, color: '#FBF6E6' }}>
+          <motion.div style={{ opacity: heroO, y: heroY }} className="w-full" >
+            {guest && <p className={SCRIPT} style={{ fontSize: 30, color: '#EBDDB4', textShadow: SHADOW, marginBottom: 6 }}>Dear {guest},</p>}
+            {c.intro && <p className={`${SERIF} italic`} style={{ fontSize: 21, textShadow: SHADOW, lineHeight: 1.25 }}>{c.intro}</p>}
+            <div style={{ margin: '8px 0 6px' }}>
+              {p1 && <p className={SCRIPT} style={{ fontSize: nameSize, lineHeight: 1.0, textShadow: SHADOW }}>{p1}</p>}
+              {p1 && p2 && <p className={SCRIPT} style={{ fontSize: 'clamp(30px, 8vw, 50px)', lineHeight: 0.85, color: '#E8D49A', textShadow: SHADOW }}>&amp;</p>}
+              {p2 && <p className={SCRIPT} style={{ fontSize: nameSize, lineHeight: 1.0, textShadow: SHADOW }}>{p2}</p>}
             </div>
-          )}
+            {c.request && <p className={`${SERIF} italic mx-auto`} style={{ fontSize: 21, lineHeight: 1.3, maxWidth: 460, textShadow: SHADOW }}>{c.request}</p>}
+            <div aria-hidden className="mx-auto" style={{ width: 120, height: 1, background: 'linear-gradient(90deg, transparent, #E8D49A, transparent)', margin: '16px auto' }} />
+            {c.dateText && <p className={SERIF} style={{ fontSize: 'clamp(24px, 6.4vw, 32px)', fontWeight: 700, lineHeight: 1.2, textShadow: SHADOW }}>{c.dateText}</p>}
+            {c.timeText && <p className={SERIF} style={{ fontSize: 21, textShadow: SHADOW }}>{c.timeText}</p>}
+            {c.venue && <p className={`${SERIF} italic`} style={{ fontSize: 24, marginTop: 8, textShadow: SHADOW }}>{c.venue}</p>}
+            {c.address && <p className={SERIF} style={{ fontSize: 17, textShadow: SHADOW, opacity: 0.95 }}>{c.address}</p>}
+            {events && (
+              <div style={{ marginTop: 18 }}>
+                <button type="button" onClick={() => onCal(events.day)} className={SERIF} style={pill(1.25, true)}><Calendar size={20} strokeWidth={2} />Add to calendar</button>
+              </div>
+            )}
+          </motion.div>
+          <motion.button type="button" aria-label="Walk down the path" onClick={() => jump(sections[1]?.id || 'details')} className="absolute left-1/2 flex flex-col items-center"
+            style={{ bottom: 22, x: '-50%', color: '#FBF6E6', textShadow: SHADOW, opacity: heroO }} animate={{ y: [0, 7, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
+            <span className={`${SERIF} italic`} style={{ fontSize: 17 }}>Walk down the path</span>
+            <ChevronDown size={26} />
+          </motion.button>
+        </section>
+
+        {/* the long paper */}
+        <div style={{ filter: 'drop-shadow(0 -6px 18px rgba(14,22,8,.35))' }}>
+          <div className="mx-auto" style={{ maxWidth: 680, clipPath: TORN, background: 'linear-gradient(180deg, #FBF8EC 0%, #F5EFDF 100%)', padding: '56px clamp(20px, 6vw, 48px) 120px', color: INK }}>
+            {hasDay && (
+              <section data-sec="day" style={{ paddingBottom: 44 }}>
+                <Reveal root={sc}>{head('The Day', c.dateText)}</Reveal>
+                {events && (
+                  <Reveal root={sc}>
+                    <p className="text-center" style={{ marginBottom: 26 }}>
+                      <button type="button" onClick={() => onCal(events.day)} className={SERIF} style={pill(1.1, true)}><Calendar size={18} strokeWidth={2} />Add the whole day</button>
+                    </p>
+                  </Reveal>
+                )}
+                <ol className="relative mx-auto" style={{ margin: 0, padding: 0, listStyle: 'none', maxWidth: 520 }}>
+                  <span aria-hidden className="absolute" style={{ left: 86, top: 10, bottom: 10, width: 1.5, background: `linear-gradient(to bottom, ${GOLD}, ${GOLD_SOFT}, ${GOLD})` }} />
+                  {rows.map(({ r, i }) => {
+                    const ev = events?.moments[i];
+                    return (
+                      <li key={i}>
+                        <Reveal root={sc}>
+                          <div className="relative flex items-start" style={{ paddingBottom: 26, gap: 12 }}>
+                            <p className={SERIF} style={{ width: 70, textAlign: 'right', fontSize: 18, fontWeight: 700, color: SAGE, lineHeight: 1.2, paddingTop: 2 }}>{r.time}</p>
+                            <span aria-hidden className="shrink-0 rounded-full" style={{ marginTop: 6, marginLeft: 3, width: 13, height: 13, background: '#F5EFDF', border: `2px solid ${GOLD}`, zIndex: 1 }} />
+                            <div className="flex-1 min-w-0" style={{ paddingLeft: 4 }}>
+                              {r.title && <p className={SERIF} style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.15 }}>{r.title}</p>}
+                              {r.note && <p className={`${SERIF} italic`} style={{ fontSize: 17, color: MUTED, lineHeight: 1.3 }}>{r.note}</p>}
+                            </div>
+                            {ev && (
+                              <button type="button" onClick={() => onCal(ev)} aria-label={`Add ${r.title} to your calendar`} className="shrink-0 flex items-center justify-center rounded-full"
+                                style={{ width: 36, height: 36, color: SAGE, border: `1px solid ${GOLD}`, background: 'rgba(255,252,243,.7)' }}><Plus size={18} strokeWidth={2.2} /></button>
+                            )}
+                          </div>
+                        </Reveal>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <Sprig />
+              </section>
+            )}
+
+            {photos.length > 0 && (
+              <section data-sec="moments" style={{ paddingBottom: 44 }}>
+                <Reveal root={sc}>{head('Our Moments')}</Reveal>
+                <div style={{ columnCount: photos.length > 1 ? 2 : 1, columnGap: 16, maxWidth: photos.length > 1 ? undefined : 320, margin: '0 auto' }}>
+                  {photos.map((p, i) => (
+                    <motion.button key={i} type="button" onClick={() => onPhoto(i)} aria-label={`Open photo ${i + 1}`} className="block w-full text-left"
+                      style={{ breakInside: 'avoid', marginBottom: 18, background: '#FDFBF4', padding: '8px 8px 4px', boxShadow: '0 6px 14px rgba(70,56,30,.3), 0 1px 2px rgba(70,56,30,.4)', rotate: TILT[i % 12] }}
+                      initial={{ opacity: 0, y: 34, rotate: TILT[i % 12] * 2 }} whileInView={{ opacity: 1, y: 0, rotate: TILT[i % 12] }} viewport={{ once: true, amount: 0.1, root: sc as React.RefObject<Element> }} transition={{ duration: 0.7, ease: [0.25, 0.8, 0.3, 1] }}
+                      whileTap={{ scale: 0.98 }}>
+                      <img src={p.url} alt={p.caption || ''} loading="lazy" draggable={false} className="block w-full select-none" style={{ height: 'auto', background: '#EFEADB' }} />
+                      <span className={`${SCRIPT} block text-center`} style={{ fontSize: 20, lineHeight: '30px', minHeight: 30, color: MUTED }}>{p.caption}</span>
+                    </motion.button>
+                  ))}
+                </div>
+                <Sprig />
+              </section>
+            )}
+
+            <section data-sec="details" className="text-center mx-auto" style={{ maxWidth: 480 }}>
+              <Reveal root={sc}>{head('Details')}</Reveal>
+              {(c.venue || c.address) && (
+                <Reveal root={sc}>
+                  <div style={{ marginBottom: 30 }}>
+                    {label('Where')}
+                    {c.venue && <p className={SERIF} style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.2 }}>{c.venue}</p>}
+                    {c.address && <p className={SERIF} style={{ fontSize: 18, color: MUTED, lineHeight: 1.3 }}>{c.address}</p>}
+                    <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={SERIF} style={{ ...pill(1.1), marginTop: 12, textDecoration: 'none' }}>Show on the map</a>
+                  </div>
+                </Reveal>
+              )}
+              {(phone || c.rsvpBy) && (
+                <Reveal root={sc}>
+                  <div style={{ marginBottom: 30 }}>
+                    <Sprig />
+                    <p className={SCRIPT} style={{ fontSize: 40, color: SAGE, lineHeight: 1.1, marginTop: 8 }}>Will you join us?</p>
+                    {c.rsvpBy && <p className={`${SERIF} italic`} style={{ fontSize: 18, color: MUTED }}>{c.rsvpBy}</p>}
+                    {phone && (
+                      <div className="flex flex-wrap justify-center" style={{ gap: 10, marginTop: 14 }}>
+                        <a href={wa(true)} target="_blank" rel="noopener noreferrer" className={SERIF} style={{ ...pill(1.1, true), textDecoration: 'none' }}>I will be there</a>
+                        <a href={wa(false)} target="_blank" rel="noopener noreferrer" className={SERIF} style={{ ...pill(1.1), textDecoration: 'none' }}>I cannot make it</a>
+                      </div>
+                    )}
+                  </div>
+                </Reveal>
+              )}
+              {c.dressCode && (
+                <Reveal root={sc}>
+                  <div style={{ marginBottom: 30 }}>
+                    {label('Dress code')}
+                    <p className={SERIF} style={{ fontSize: 20, lineHeight: 1.35 }}>{c.dressCode}</p>
+                  </div>
+                </Reveal>
+              )}
+              {c.welcome && (
+                <Reveal root={sc}>
+                  <div style={{ marginBottom: 30 }}>
+                    <Sprig />
+                    {label('A note from us')}
+                    <p className={SERIF} style={{ fontSize: 20, lineHeight: 1.45, whiteSpace: 'pre-line' }}><RichText text={c.welcome} strongClassName="font-bold" /></p>
+                  </div>
+                </Reveal>
+              )}
+              <p className={`${SCRIPT}`} style={{ fontSize: 34, color: GOLD, marginTop: 8 }}>{[p1, p2].filter(Boolean).join(' & ')}</p>
+              <p style={{ marginTop: 18 }}>
+                <button type="button" onClick={onReplay} className={`${SERIF} italic underline underline-offset-4`} style={{ fontSize: 17, color: MUTED }}>Walk in again</button>
+              </p>
+            </section>
+          </div>
         </div>
-      )}
-      {c.dressCode && (
-        <div style={{ marginTop: 6 * u }}>
-          <Rule u={u} w="30%" />
-          {label('Dress code')}
-          <p className={SERIF} style={{ fontSize: 17 * u, lineHeight: 1.3 }}>{c.dressCode}</p>
+      </div>
+
+      {/* a small pill to jump between the parts */}
+      <motion.nav aria-label="Jump to" className="absolute left-0 right-0 flex justify-center" style={{ bottom: 14, opacity: navO, pointerEvents: navOn ? 'auto' : 'none', zIndex: 3 }}>
+        <div className="flex items-center rounded-full px-2" style={{ background: 'rgba(250,246,236,.9)', border: `1px solid ${GOLD_SOFT}`, boxShadow: '0 6px 16px rgba(30,24,10,.35)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', height: 42 }}>
+          {sections.map((s) => (
+            <button key={s.id} type="button" onClick={() => jump(s.id)} className={`${SERIF} italic relative whitespace-nowrap rounded-full`}
+              style={{ padding: '0 clamp(8px, 2.6vw, 16px)', height: 38, fontSize: 'clamp(15px, 4vw, 18px)', fontWeight: active === s.id ? 700 : 500, color: active === s.id ? SAGE : MUTED }}>
+              {s.label}
+              {active === s.id && <span className="absolute left-3 right-3" style={{ bottom: 5, height: 2, background: GOLD, borderRadius: 2 }} />}
+            </button>
+          ))}
         </div>
-      )}
-      {c.welcome && (
-        <div style={{ marginTop: 6 * u }}>
-          <Rule u={u} w="30%" />
-          {label('A note from us')}
-          <p className={SERIF} style={{ fontSize: 17 * u, lineHeight: 1.35, whiteSpace: 'pre-line' }}><RichText text={c.welcome} strongClassName="font-bold" /></p>
-        </div>
-      )}
-      <p style={{ marginTop: 14 * u }}>
-        <button type="button" onClick={onReplay} className={`${SERIF} italic underline underline-offset-4`} style={{ fontSize: 15.5 * u, color: MUTED }}>Watch it again</button>
-      </p>
-    </Page>
+      </motion.nav>
+    </div>
   );
 }
+
+const pill = (u: number, solid = false): React.CSSProperties => ({
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7 * u, padding: `${7 * u}px ${16 * u}px`, borderRadius: 999, fontSize: 17 * u, fontWeight: 700,
+  color: solid ? '#FBF7EA' : SAGE, background: solid ? `linear-gradient(180deg, #6b7c5c, ${SAGE})` : 'rgba(255,252,243,.55)', border: solid ? 'none' : `1px solid ${GOLD}`, boxShadow: solid ? '0 4px 10px rgba(60,75,48,.35)' : 'none', cursor: 'pointer',
+});
 
 /* ═════════ Photos full screen ═════════ */
 
