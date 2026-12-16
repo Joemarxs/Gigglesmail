@@ -1,0 +1,94 @@
+{
+  "name": "The Paper Plane Letter",
+  "category": "christmas",
+  "price": 600,
+  "accent": "#9B1C2C",
+  "paper": "#F3EAD6",
+  "sortOrder": 7,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "An envelope opens, a paper plane flies through a snowy night and lands by the fire.",
+  "description": "A cream airmail envelope with a gold star sticker lies on a candle-lit desk. Tap it, the flap opens and a paper plane slips out. It flies over glowing, light-covered pines under the northern lights and lands in the snow beside a crackling fire. Tap the plane and it unfolds into a handmade paper card carrying your message and photo.",
+  "objectInk": "#F3E3C3",
+  "opensWith": "tapping the envelope",
+  "defaultMusic": "/audio/christmas-default.mp3",
+  "sections": [
+    {
+      "title": "Who is it for?",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Their name (optional)",
+          "max": 40,
+          "renames": true,
+          "help": "Shown above the envelope and at the top of the card. After you pay you can also send one link per person from the share page, each with their own name."
+        },
+        {
+          "kind": "text",
+          "key": "hint",
+          "label": "Hint before opening",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The card",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "heading",
+          "label": "Big greeting",
+          "max": 40
+        },
+        {
+          "kind": "textarea",
+          "key": "message",
+          "label": "Your message",
+          "rows": 6,
+          "help": "$markup"
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "A photo (optional)",
+          "max": 1,
+          "help": "One photo, shown like a printed picture taped to the paper."
+        },
+        {
+          "kind": "text",
+          "key": "signoff",
+          "label": "Closing words",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "Your name",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "postscript",
+          "label": "P.S. (optional)",
+          "max": 160
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "",
+    "hint": "Tap the envelope to open",
+    "heading": "Merry Christmas",
+    "message": "Wishing you a Christmas full of **warm food**, loud laughter and people who love you. Thank you for being part of my year. I hope this one is *gentle* and bright for you.",
+    "photos": [
+      {
+        "url": "/pack/christmas-airmail/demo.webp",
+        "caption": "Merry Christmas"
+      }
+    ],
+    "signoff": "With all my love,",
+    "sender": "Wanjiru",
+    "postscript": "Save me some of the pilau!"
+  }
+}

@@ -30,7 +30,7 @@ const SHAPES: { value: QrShape; label: string }[] = [
 const SHARE_TEXT = 'A card for you';
 
 /** Designs that greet each guest by name when the link ends in ?to=Name. */
-const PERSONAL_DESIGNS = ['butterfly-letter', 'christmas-popup'];
+const PERSONAL_DESIGNS = ['butterfly-letter', 'christmas-popup', 'christmas-airmail'];
 
 function parseGuests(text: string) {
   return text.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 300).map((line) => {
@@ -49,7 +49,7 @@ function GuestLinks({ card }: { card: Card }) {
   const change = (v: string) => { setText(v); try { localStorage.setItem(key, v); } catch { /* private mode */ } };
   const guests = parseGuests(text);
   const linkFor = (name: string) => `${card.share_url}?to=${encodeURIComponent(name)}`;
-  const xmas = card.template === 'christmas-popup';
+  const xmas = card.template === 'christmas-popup' || card.template === 'christmas-airmail';
   const msg = (name: string) => `${xmas ? `Merry Christmas ${name}, a card for you:` : `Dear ${name}, an invitation for you:`}\n${linkFor(name)}`;
   const wa = (g: { name: string; phone: string }) => `https://wa.me/${g.phone}?text=${encodeURIComponent(msg(g.name))}`;
   const copy = async (name: string) => {
