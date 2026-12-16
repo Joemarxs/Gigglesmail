@@ -55,7 +55,7 @@ function Knob({ src, at, value, onChange, onTap, label, step }: { src: string; a
         const a = angleOf(e); let da = a - d.last; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
         d.last = a; d.moved += Math.abs(da); onChange(clamp(value + da / ((SWEEP * 2 * Math.PI) / 180)));
       }}
-      onPointerUp={() => { const d = drag.current; drag.current = null; if (d && d.moved < 0.12) onTap?.(); }}
+      onPointerUp={() => { const d = drag.current; drag.current = null; if (d && d.moved < 0.35) onTap?.(); }}
       onPointerCancel={() => { drag.current = null; }}
       onWheel={(e) => onChange(clamp(value - Math.sign(e.deltaY) * step))}
       onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); onChange(clamp(value + step)); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); onChange(clamp(value - step)); } if (e.key === 'Enter' || e.key === ' ') onTap?.(); }}>
@@ -84,6 +84,14 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
   const messages = (content.messages || []).filter(Boolean);
   const sA = card.musicUrl ? bell(tune - POS_A) : 0, sB = card.voiceUrl ? bell(tune - POS_B) : 0;
 
+  const glideTo = (target: number) => {
+    window.cancelAnimationFrame(tween.current ?? 0);
+    const from = live.current.tune, t0 = performance.now();
+    const step = (now: number) => { const p = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - p, 3); setTune(from + (target - from) * e); if (p < 1) tween.current = requestAnimationFrame(step); };
+    tween.current = requestAnimationFrame(step);
+  };
+  const offAt = useRef(0);
+
   const powerOn = useCallback(() => {
     if (!eng.current) {
       const stat = makeStatic();
@@ -93,8 +101,10 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
     }
     eng.current.stat.resume(); eng.current.music?.play().catch(() => {});
     setOn(true);
-  }, [card.musicUrl, card.voiceUrl]);
-  const powerOff = useCallback(() => { setOn(false); eng.current?.music?.pause(); eng.current?.voice?.pause(); eng.current?.stat.set(0); }, []);
+    // Switching on finds the song by itself: a moment of static, then the dial glides to your music (or your voice note)
+    if (card.musicUrl || card.voiceUrl) window.setTimeout(() => { if (live.current.on) glideTo(card.musicUrl ? POS_A : POS_B); }, 700);
+  }, [card.musicUrl, card.voiceUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const powerOff = useCallback(() => { offAt.current = Date.now(); setOn(false); eng.current?.music?.pause(); eng.current?.voice?.pause(); eng.current?.stat.set(0); }, []);
   useEffect(() => () => { eng.current?.music?.pause(); eng.current?.voice?.pause(); eng.current?.stat.close(); eng.current = null; window.cancelAnimationFrame(tween.current ?? 0); }, []);
 
   // Everything you hear follows the dial and the volume knob.
@@ -129,12 +139,6 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
     const id = window.setTimeout(() => setShown((s) => s + 1), shown === 0 ? 900 : 3800); return () => clearTimeout(id);
   }, [on, shown, messages.length]);
 
-  const glideTo = (target: number) => {
-    window.cancelAnimationFrame(tween.current ?? 0);
-    const from = live.current.tune, t0 = performance.now();
-    const step = (now: number) => { const p = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - p, 3); setTune(from + (target - from) * e); if (p < 1) tween.current = requestAnimationFrame(step); };
-    tween.current = requestAnimationFrame(step);
-  };
   const press = (n: 1 | 2) => { if (!on) powerOn(); setPressed(n); window.setTimeout(() => setPressed(0), 220); glideTo(n === 1 ? POS_A : POS_B); };
   const changeTune = (v: number) => { if (!on) powerOn(); window.cancelAnimationFrame(tween.current ?? 0); setTune(v); };
   const changeVol = (v: number) => { if (!on) powerOn(); setVol(v); };
@@ -171,9 +175,11 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
             <button key={n} type="button" onClick={() => press(n)} aria-label={n === 1 ? `Tune to ${content.musicLabel}` : `Tune to ${content.voiceLabel}`} className="absolute rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD25E]"
               style={{ left: `${p[0]}%`, top: `${p[1]}%`, width: '4.6%', aspectRatio: '1 / 1', transform: 'translate(-50%,-50%)', background: pressed === n ? 'radial-gradient(circle,rgba(70,40,10,.4),transparent 70%)' : 'transparent' }} />
           ))}
-          {!on && <button type="button" onClick={powerOn} aria-label="Switch the radio on" className="absolute inset-[12%] rounded-3xl" />}
+          {!on && <button type="button" onClick={() => { if (Date.now() - offAt.current > 700) powerOn(); }} aria-label="Switch the radio on" className="absolute inset-[12%] rounded-3xl" />}
         </div>
         <div className="flex items-center justify-center gap-3 mt-1 px-4 text-sm font-semibold" style={{ color: INK }}>
+          <button type="button" onClick={() => (on ? powerOff() : powerOn())} aria-pressed={on} aria-label={on ? 'Switch the radio off' : 'Switch the radio on'} className="h-9 px-4 rounded-full shadow active:scale-95 font-semibold" style={{ background: on ? '#B5692E' : 'rgba(255,255,255,.7)', color: on ? '#fff' : INK }}>{on ? 'Off' : 'On'}</button>
+          <span className="w-2" />
           <span className="opacity-70">Volume</span>
           <button type="button" className="w-9 h-9 rounded-full bg-white/70 shadow active:scale-95" aria-label="Volume down" onClick={() => changeVol(clamp(vol - 0.1))}>−</button>
           <button type="button" className="w-9 h-9 rounded-full bg-white/70 shadow active:scale-95" aria-label="Volume up" onClick={() => changeVol(clamp(vol + 0.1))}>+</button>
