@@ -70,3 +70,10 @@ class CardFeeTests(TestCase):
         res, init = self.pay(None)
         self.assertEqual(init.call_args.kwargs["channels"], ["mobile_money", "card"])
         self.assertEqual(init.call_args.kwargs["amount_subunit"], 70000)
+
+    def test_badge_hidden_once_the_card_is_paid_for(self):
+        self.card.status = Card.Status.PUBLISHED; self.card.save()
+        c = APIClient()
+        self.assertTrue(c.get(f"/api/public/cards/{self.card.slug}/?count=0").data["show_branding"])
+        Payment.objects.create(user=self.user, card=self.card, amount=700, status="success")
+        self.assertFalse(c.get(f"/api/public/cards/{self.card.slug}/?count=0").data["show_branding"])

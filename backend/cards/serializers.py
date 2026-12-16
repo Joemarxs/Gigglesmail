@@ -238,11 +238,16 @@ class PublicCardSerializer(SoundRulesMixin, serializers.ModelSerializer):
     template = serializers.CharField(source="template.key")
     music_url = serializers.SerializerMethodField()
     voice_url = serializers.SerializerMethodField()
+    show_branding = serializers.SerializerMethodField()
 
     class Meta:
         model = Card
         fields = ("slug", "template", "recipient_name", "content", "music_url", "voice_url",
-                  "voice_delay_seconds", "music_mode", "music_youtube", "music_volume", "music_icon", "published_at")
+                  "voice_delay_seconds", "music_mode", "music_youtube", "music_volume", "music_icon", "published_at", "show_branding")
+
+    def get_show_branding(self, obj):
+        """The "Make your own card" badge is only for cards nobody paid for (free designs and free cards)."""
+        return not obj.payments.filter(status="success").exists()
 
     def get_music_url(self, obj):
         return _music_url(obj, self.context.get("request"), public=True)

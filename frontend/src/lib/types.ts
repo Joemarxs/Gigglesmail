@@ -123,6 +123,8 @@ export interface PublicCard {
   music_youtube: string;
   music_volume: number;
   music_icon: string;
+  /** false once the card has been paid for: the "Make your own card" badge is hidden then */
+  show_branding?: boolean;
 }
 
 export interface Payment {

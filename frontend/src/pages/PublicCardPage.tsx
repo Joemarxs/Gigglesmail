@@ -53,7 +53,7 @@ export default function PublicCardPage() {
   return (
     <>
       <CardRenderer card={card} />
-      <MadeWithGigglesMail />
+      {card.show_branding !== false && <MadeWithGigglesMail />}
     </>
   );
 }
