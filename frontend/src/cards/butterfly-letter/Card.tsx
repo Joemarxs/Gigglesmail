@@ -96,11 +96,10 @@ export default function ButterflyLetter({ content }: { content: Content }) {
   const fly = () => new Promise<void>((done) => {
     const G = gRef.current;
     const cx = G.w / 2;
-    const path: Pt[] = [
-      [cx, G.envTop + G.Hh * 0.5], [cx + G.w * 0.01, G.hingeY - G.h * 0.12], [G.w * 0.3, G.h * 0.22], [G.w * 0.62, G.h * 0.15],
-      [G.w * 0.68, G.h * 0.33], [Math.max(G.w * 0.1, G.bloom.x - G.w * 0.1), G.bloom.y - G.h * 0.14], [G.rest.l + G.rest.w * 0.5, G.rest.t + G.rest.h * 0.4],
-    ];
-    const finalScale = (G.rest.w * 1.5) / G.bw, D = 11000, t0 = performance.now();
+    const rise: Pt = [cx, Math.max(G.h * 0.1, G.hingeY - G.h * 0.12)], land: Pt = [G.rest.l + G.rest.w * 0.5, G.rest.t + G.rest.h * 0.4];
+    // up out of the envelope, then one soft arc to the bloom
+    const path: Pt[] = [[cx, G.envTop + G.Hh * 0.5], rise, [rise[0] + (land[0] - rise[0]) * 0.45, Math.min(rise[1], land[1]) - G.h * 0.04], [land[0] - (land[0] - rise[0]) * 0.1, land[1] - G.h * 0.12], land];
+    const finalScale = (G.rest.w * 1.5) / G.bw, D = 7500, t0 = performance.now();
     let rot = 0;
     setFlying(true);
     const frame = (now: number) => {
@@ -108,7 +107,7 @@ export default function ButterflyLetter({ content }: { content: Content }) {
       const raw = Math.min((now - t0) / D, 1), u = 0.3 * raw + 0.7 * smooth(raw);
       const [x, y] = spline(path, u), [x2, y2] = spline(path, Math.min(u + 0.012, 1));
       const calm = 1 - Math.pow(raw, 5);
-      const wx = Math.sin(now / 520) * 7 * calm, wy = Math.sin(now / 340) * 5 * calm;
+      const wx = Math.sin(now / 520) * 4 * calm, wy = Math.sin(now / 340) * 3 * calm;
       const target = (Math.atan2(x2 - x, -(y2 - y)) * 180) / Math.PI;
       let dr = target - rot; while (dr > 180) dr -= 360; while (dr < -180) dr += 360;
       rot += dr * (raw > 0.93 ? 0.02 : 0.045);
@@ -134,7 +133,7 @@ export default function ButterflyLetter({ content }: { content: Content }) {
     animate(flap, 180, { duration: 1.5, ease: [0.45, 0.05, 0.25, 1] });
     await sleep(1150); if (!alive.current) return;
     setPhase('flying');
-    window.setTimeout(() => { if (alive.current) { setSceneGone(true); setGardenOn(true); } }, 2200);
+    window.setTimeout(() => { if (alive.current) { setSceneGone(true); setGardenOn(true); } }, 1800);
     await fly(); if (!alive.current) return;
     setFlying(false); setLanded(true); setPhase('garden');
   };
