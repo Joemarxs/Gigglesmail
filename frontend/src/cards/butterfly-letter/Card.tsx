@@ -273,7 +273,15 @@ function Letter({ c, guest, onClose }: { c: Content; guest: string; onClose: () 
   const p = useMotionValue(0);
   const clip = useTransform(p, (v) => `inset(0 0 ${(1 - v) * 100}% 0)`);
   const rollTop = useTransform(p, (v) => `${v * 100}%`);
-  const [map, setMap] = useState(false);
+  const [map, setMap] = useState<number | null>(null);   // y of the "Show on the map" button inside the scrolling letter
+  const boxRef = useRef<HTMLDivElement>(null);
+  const openMap = (btn: HTMLElement) => {
+    const box = boxRef.current; if (!box) return;
+    const y = btn.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    setMap(y);
+    // make room above the button so the whole popup is on screen
+    box.scrollTo({ top: Math.max(0, y - Math.min(box.clientHeight * 0.78, 470)), behavior: 'auto' });
+  };
   useEffect(() => { const a = animate(p, 1, { duration: 2.1, ease: [0.4, 0.1, 0.25, 1], delay: 0.25 }); return () => a.stop(); }, [p]);
 
   const rise = { initial: { opacity: 0, y: 18 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-6%' }, transition: { duration: 0.8 } } as const;
@@ -282,7 +290,7 @@ function Letter({ c, guest, onClose }: { c: Content; guest: string; onClose: () 
   const roll = { height: 24, left: -10, right: -10, borderRadius: 12, background: 'linear-gradient(180deg,#5a4318,#d9b765 30%,#f6e2a6 50%,#a98733 78%,#4f3a12)', boxShadow: '0 6px 12px rgba(0,0,0,.45)' } as const;
 
   return (
-    <motion.div className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ zIndex: 30, background: 'rgba(24,16,8,.55)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', overscrollBehavior: 'contain' }}
+    <motion.div ref={boxRef} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ zIndex: 30, background: 'rgba(24,16,8,.55)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', overscrollBehavior: 'contain' }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
       <div className="sticky top-0 h-0 flex justify-end pr-3 pt-3" style={{ zIndex: 40 }}>
         <button type="button" onClick={onClose} aria-label="Close the invitation" className="w-11 h-11 rounded-full text-2xl leading-none flex items-center justify-center" style={{ background: 'rgba(246,231,200,.94)', color: BURGUNDY, boxShadow: '0 4px 14px rgba(0,0,0,.4)' }}>×</button>
@@ -315,7 +323,7 @@ function Letter({ c, guest, onClose }: { c: Content; guest: string; onClose: () 
             <motion.div {...rise}>
               <p className="font-['Playfair_Display']" style={{ fontSize: 23, lineHeight: 1.25 }}>{c.venue}</p>
               {c.address && <p className="font-['Cormorant_Garamond'] italic" style={{ fontSize: 20, marginTop: 4, opacity: 0.85 }}>{c.address}</p>}
-              <button type="button" onClick={() => setMap(true)} className="font-['Cormorant_Garamond'] font-semibold" style={{ marginTop: 16, padding: '11px 26px', fontSize: 20, borderRadius: 999, color: '#FFF6DD', background: `linear-gradient(180deg,#9a2e40,${BURGUNDY})`, boxShadow: '0 6px 14px rgba(90,20,30,.35), inset 0 1px 0 rgba(255,255,255,.25)' }}>Show on the map</button>
+              <button type="button" onClick={(e) => openMap(e.currentTarget)} className="font-['Cormorant_Garamond'] font-semibold" style={{ marginTop: 16, padding: '11px 26px', fontSize: 20, borderRadius: 999, color: '#FFF6DD', background: `linear-gradient(180deg,#9a2e40,${BURGUNDY})`, boxShadow: '0 6px 14px rgba(90,20,30,.35), inset 0 1px 0 rgba(255,255,255,.25)' }}>Show on the map</button>
             </motion.div>
 
             {rows.length > 0 && (<>
@@ -342,7 +350,7 @@ function Letter({ c, guest, onClose }: { c: Content; guest: string; onClose: () 
         <motion.div className="absolute" style={{ ...roll, top: rollTop, y: -12, zIndex: 3 }} aria-hidden />
       </div>
 
-      <AnimatePresence>{map && <MapPopup c={c} onClose={() => setMap(false)} />}</AnimatePresence>
+      <AnimatePresence>{map !== null && <MapPopup c={c} y={map} height={boxRef.current?.scrollHeight || 0} onClose={() => setMap(null)} />}</AnimatePresence>
     </motion.div>
   );
 }
@@ -418,21 +426,25 @@ function Reply({ c, guest }: { c: Content; guest: string }) {
   );
 }
 
-function MapPopup({ c, onClose }: { c: Content; onClose: () => void }) {
+function MapPopup({ c, y, height, onClose }: { c: Content; y: number; height: number; onClose: () => void }) {
   const q = encodeURIComponent([c.venue, c.address].filter(Boolean).join(', '));
   const open = isSafeUrl(c.mapLink) && /^https?:\/\//i.test(c.mapLink) ? c.mapLink : `https://www.google.com/maps/search/?api=1&query=${q}`;
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   return (
-    <motion.div className="absolute inset-0 flex items-center justify-center p-4" style={{ zIndex: 50, background: 'rgba(15,10,5,.7)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div className="w-full overflow-hidden" style={{ maxWidth: 560, borderRadius: 14, background: '#F6EEDC', boxShadow: '0 24px 60px rgba(0,0,0,.6)' }} initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-4 py-3">
+    <>
+      {/* tap anywhere outside the popup to close it */}
+      <div className="absolute left-0 right-0 top-0" style={{ height: Math.max(height, 1), zIndex: 49 }} onClick={onClose} aria-hidden />
+      <motion.div className="absolute overflow-hidden" style={{ zIndex: 50, left: '50%', width: 'min(92%, 540px)', x: '-50%', top: y - 12, marginTop: 0, translateY: '-100%', borderRadius: 14, background: '#F6EEDC', boxShadow: '0 24px 60px rgba(0,0,0,.6)' }}
+        initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.25 }}>
+        <div className="flex items-center justify-between px-4 py-2">
           <p className="font-['Playfair_Display']" style={{ fontSize: 18, color: BURGUNDY }}>{c.venue}</p>
           <button type="button" onClick={onClose} aria-label="Close the map" className="text-2xl leading-none px-2" style={{ color: BURGUNDY }}>×</button>
         </div>
-        <iframe title={`Map of ${c.venue}`} src={`https://www.google.com/maps?q=${q}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" style={{ width: '100%', height: 'min(52vh, 380px)', border: 0, display: 'block' }} />
+        <iframe title={`Map of ${c.venue}`} src={`https://www.google.com/maps?q=${q}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" style={{ width: '100%', height: 'min(40vh, 300px)', border: 0, display: 'block' }} />
         <div className="p-3 text-center">
-          <a href={open} target="_blank" rel="noopener noreferrer" className="inline-block font-['Cormorant_Garamond'] font-semibold" style={{ padding: '11px 26px', fontSize: 20, borderRadius: 999, color: '#FFF6DD', background: `linear-gradient(180deg,#9a2e40,${BURGUNDY})` }}>Open in Maps</a>
+          <a href={open} target="_blank" rel="noopener noreferrer" className="inline-block font-['Cormorant_Garamond'] font-semibold" style={{ padding: '9px 26px', fontSize: 20, borderRadius: 999, color: '#FFF6DD', background: `linear-gradient(180deg,#9a2e40,${BURGUNDY})` }}>Open in Maps</a>
         </div>
       </motion.div>
-    </motion.div>
+    </>
   );
 }

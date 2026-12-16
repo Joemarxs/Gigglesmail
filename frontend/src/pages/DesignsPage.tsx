@@ -29,13 +29,23 @@ export default function DesignsPage() {
     if (list.length && !valid) setCat(list[Math.floor(Math.random() * list.length)].slug);
   }, [list.length, valid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('');
-  const barRef = useRef<HTMLDivElement>(null), rowRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLDivElement>(null), rowRef = useRef<HTMLDivElement>(null);
   /** After picking a category, bring the list of designs up under the category bar. */
   const toResults = () => window.requestAnimationFrame(() => {
     const bar = barRef.current, row = rowRef.current; if (!bar || !row) return;
     const top = row.getBoundingClientRect().top + window.scrollY - (bar.getBoundingClientRect().bottom + 14);
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   });
+  // every visit opens down at the category bar, not at the top of the page
+  const landed = useRef(false);
+  useEffect(() => {
+    if (landed.current || !templates || !list.length) return;
+    landed.current = true;
+    const go = () => { const bar = barRef.current, row = rowRef.current; if (!bar || !row) return;
+      const find = searchRef.current || bar; const top = find.getBoundingClientRect().top + window.scrollY - 64 - 8;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'auto' }); };
+    window.requestAnimationFrame(go); window.setTimeout(go, 150);
+  }, [templates, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const { keys: favs } = useFavorites();
   const [onlyFav, setOnlyFav] = useState(false);
   const [sort, setSort] = useState<Sort>('new');
@@ -86,7 +96,7 @@ export default function DesignsPage() {
         </p>
       </div>
 
-      <div className="relative px-4 sm:px-6 pb-5">
+      <div ref={searchRef} className="relative px-4 sm:px-6 pb-5">
         <div className="flex gap-2 max-w-2xl mx-auto">
           <label className="relative flex-1">
             <span className="sr-only">Search designs</span>
