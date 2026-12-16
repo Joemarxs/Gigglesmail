@@ -30,7 +30,7 @@ const SHAPES: { value: QrShape; label: string }[] = [
 const SHARE_TEXT = 'A card for you';
 
 /** Designs that greet each guest by name when the link ends in ?to=Name. */
-const PERSONAL_DESIGNS = ['butterfly-letter'];
+const PERSONAL_DESIGNS = ['butterfly-letter', 'christmas-popup'];
 
 function parseGuests(text: string) {
   return text.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 300).map((line) => {
@@ -49,15 +49,17 @@ function GuestLinks({ card }: { card: Card }) {
   const change = (v: string) => { setText(v); try { localStorage.setItem(key, v); } catch { /* private mode */ } };
   const guests = parseGuests(text);
   const linkFor = (name: string) => `${card.share_url}?to=${encodeURIComponent(name)}`;
-  const wa = (g: { name: string; phone: string }) => `https://wa.me/${g.phone}?text=${encodeURIComponent(`Dear ${g.name}, an invitation for you:\n${linkFor(g.name)}`)}`;
+  const xmas = card.template === 'christmas-popup';
+  const msg = (name: string) => `${xmas ? `Merry Christmas ${name}, a card for you:` : `Dear ${name}, an invitation for you:`}\n${linkFor(name)}`;
+  const wa = (g: { name: string; phone: string }) => `https://wa.me/${g.phone}?text=${encodeURIComponent(msg(g.name))}`;
   const copy = async (name: string) => {
     try { await navigator.clipboard.writeText(linkFor(name)); setCopied(name); window.setTimeout(() => setCopied(''), 1600); } catch { window.prompt('Copy this link:', linkFor(name)); }
   };
   return (
     <Paper className="p-6 space-y-4 mt-8" tilt={0.2}>
-      <h2 className="font-serif-elegant italic font-semibold text-3xl">Send to each guest</h2>
-      <p className="text-sm text-ink-soft leading-relaxed">Each guest gets their own link, and the invitation opens with their name on it. Write one guest per line, with their WhatsApp number if you have it (country code first, like <span className="font-semibold">254712345678</span>).</p>
-      <textarea value={text} onChange={(e) => change(e.target.value)} rows={5} spellCheck={false} aria-label="Guest list"
+      <h2 className="font-serif-elegant italic font-semibold text-3xl">{xmas ? 'Send to each person' : 'Send to each guest'}</h2>
+      <p className="text-sm text-ink-soft leading-relaxed">{xmas ? 'Each person gets their own link, and the card opens with their name on it. Write one name per line,' : 'Each guest gets their own link, and the invitation opens with their name on it. Write one guest per line,'} with their WhatsApp number if you have it (country code first, like <span className="font-semibold">254712345678</span>).</p>
+      <textarea value={text} onChange={(e) => change(e.target.value)} rows={5} spellCheck={false} aria-label={xmas ? 'Names' : 'Guest list'}
         placeholder={'Wanjiru Kamau, 254712345678\nOtieno Odhiambo, 254722000111\nAunt Grace'}
         className="w-full rounded-md border border-airmail-line bg-airmail-sheet px-3 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-post/30" />
       {guests.length > 0 && (
@@ -68,7 +70,7 @@ function GuestLinks({ card }: { card: Card }) {
               <button type="button" onClick={() => copy(g.name)} className="inline-flex items-center gap-1 h-9 px-3 rounded-md text-xs font-semibold border border-airmail-line text-ink-soft hover:text-ink">
                 {copied === g.name ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Link</>}
               </button>
-              <a href={g.phone ? wa(g) : `https://wa.me/?text=${encodeURIComponent(`Dear ${g.name}, an invitation for you:\n${linkFor(g.name)}`)}`} target="_blank" rel="noopener noreferrer"
+              <a href={g.phone ? wa(g) : `https://wa.me/?text=${encodeURIComponent(msg(g.name))}`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center h-9 px-3 rounded-md text-xs font-semibold bg-[#14213D] text-white hover:bg-[#0c1529]">
                 {g.phone ? 'WhatsApp' : 'Choose in WhatsApp'}
               </a>

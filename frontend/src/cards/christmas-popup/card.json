@@ -1,0 +1,101 @@
+{
+  "name": "The Pop-up Christmas Card",
+  "category": "christmas",
+  "price": 600,
+  "accent": "#9B1C2C",
+  "paper": "#F6EAD3",
+  "sortOrder": 6,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A red and gold envelope that opens into a paper pop-up Christmas scene.",
+  "description": "A crimson envelope tied with baker's twine and sealed with gold wax lies on a wooden table among fairy lights. Tap the seal, it cracks, the flap opens and a paper pop-up scene rises out of it: a snowy village with glowing windows, decorated fir trees, a full moon and Santa's sleigh flying across the sky. Move your phone or mouse and the paper layers shift in 3D. Then read your message on a Christmas letter with your photo in a wreath and a live countdown.",
+  "objectInk": "#F3E3C3",
+  "opensWith": "tapping the wax seal",
+  "defaultMusic": "/audio/christmas-default.mp3",
+  "sections": [
+    {
+      "title": "Who is it for?",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Their name (optional)",
+          "max": 40,
+          "renames": true,
+          "help": "Shown on the envelope and at the top of the letter. After you pay you can also send one link per person from the share page, each with their own name."
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The letter",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "heading",
+          "label": "Big greeting",
+          "max": 40
+        },
+        {
+          "kind": "textarea",
+          "key": "message",
+          "label": "Your message",
+          "rows": 6,
+          "help": "$markup"
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "A photo for the wreath",
+          "max": 1,
+          "help": "One photo, shown round inside the Christmas wreath. Close-up faces in the middle of the picture look best. Without a photo the wreath shows the year."
+        },
+        {
+          "kind": "text",
+          "key": "signoff",
+          "label": "Closing words",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "Your name",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "postscript",
+          "label": "P.S. (optional)",
+          "max": 160
+        },
+        {
+          "kind": "toggle",
+          "key": "showCountdown",
+          "label": "Show the countdown to Christmas Day",
+          "help": "Ticks live from 1 November until 25 December and says Merry Christmas on the day. Hidden at other times of the year."
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "",
+    "sealHint": "Tap the seal to open",
+    "heading": "Merry Christmas",
+    "message": "Wishing you a Christmas full of **warm food**, loud laughter and people who love you. Thank you for being part of my year. I hope this one is *gentle* and bright for you.",
+    "photos": [
+      {
+        "url": "/pack/christmas-popup/demo.webp",
+        "caption": "Merry Christmas"
+      }
+    ],
+    "signoff": "With all my love,",
+    "sender": "Wanjiru",
+    "postscript": "Save me some of the pilau!",
+    "showCountdown": true
+  }
+}
