@@ -1,0 +1,313 @@
+{
+  "name": "The Garden Gate Invitation",
+  "category": "wedding",
+  "price": 900,
+  "accent": "#8E9A78",
+  "paper": "#F1ECDD",
+  "sortOrder": 6,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A deckled ivory envelope with a sage wax seal opens onto a rose-covered garden gate, and the gate swings open to your invitation.",
+  "description": "A hand-stamped ivory envelope lies on a linen table. Tap it and it turns over; the sage wax seal cracks, the flap opens and rose petals drift out. The scene moves to a rose-covered iron garden gate with your names on a small plaque. Tap the gate and it swings open onto the garden, where your invitation arrives. Guests flip between four cards: the invitation, the day's schedule, your photos and the venue details. Every date and every moment of the day has an add-to-calendar button that really puts it in their phone's calendar.",
+  "objectInk": "#56664A",
+  "opensWith": "tapping the envelope, then the gate",
+  "sections": [
+    {
+      "title": "The couple",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "partner1",
+          "label": "First name",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "partner2",
+          "label": "Second name",
+          "max": 40
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "Wedding photos",
+          "max": 12,
+          "help": "Up to 12. Guests swipe through them as printed photos and tap one to see it full screen. Landscape and portrait both work, and nothing is cropped."
+        }
+      ]
+    },
+    {
+      "title": "Who is it for?",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Guest name (optional)",
+          "max": 40,
+          "renames": true,
+          "help": "Leave empty for a general invitation. To send each guest their own name, use the guest list on the share page after you pay."
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The invitation",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "intro",
+          "label": "Line above the names",
+          "max": 70
+        },
+        {
+          "kind": "text",
+          "key": "request",
+          "label": "Line below the names",
+          "max": 90
+        },
+        {
+          "kind": "textarea",
+          "key": "welcome",
+          "label": "A few words for your guests",
+          "rows": 4,
+          "help": "$markup"
+        }
+      ]
+    },
+    {
+      "title": "Date and time",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "dateText",
+          "label": "Date, as you want it written",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "timeText",
+          "label": "Time, as you want it written",
+          "max": 30
+        },
+        {
+          "kind": "text",
+          "key": "dateISO",
+          "label": "Date and start time for the calendar",
+          "max": 20,
+          "help": "Write it as year-month-day and the time, like 2027-06-12 14:00. This is what goes into your guests' calendars. Leave it empty to hide the add-to-calendar buttons."
+        },
+        {
+          "kind": "select",
+          "key": "timezone",
+          "label": "Time zone of the wedding",
+          "options": [
+            {
+              "value": "Africa/Nairobi",
+              "label": "East Africa (Nairobi, Kampala, Dar es Salaam)"
+            },
+            {
+              "value": "Africa/Lagos",
+              "label": "West and Central Africa (Lagos, Kinshasa)"
+            },
+            {
+              "value": "Africa/Johannesburg",
+              "label": "Southern Africa (Johannesburg, Harare, Lusaka)"
+            },
+            {
+              "value": "Africa/Cairo",
+              "label": "Cairo"
+            },
+            {
+              "value": "Asia/Dubai",
+              "label": "Dubai"
+            },
+            {
+              "value": "Asia/Qatar",
+              "label": "Doha"
+            },
+            {
+              "value": "Asia/Kolkata",
+              "label": "India"
+            },
+            {
+              "value": "Asia/Singapore",
+              "label": "Singapore"
+            },
+            {
+              "value": "Australia/Sydney",
+              "label": "Sydney"
+            },
+            {
+              "value": "Europe/London",
+              "label": "London"
+            },
+            {
+              "value": "Europe/Paris",
+              "label": "Paris, Berlin, Rome"
+            },
+            {
+              "value": "America/New_York",
+              "label": "New York"
+            },
+            {
+              "value": "America/Chicago",
+              "label": "Chicago"
+            },
+            {
+              "value": "America/Los_Angeles",
+              "label": "Los Angeles"
+            }
+          ],
+          "help": "Your guests' calendars show the right time wherever they are."
+        }
+      ]
+    },
+    {
+      "title": "Where",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "venue",
+          "label": "Venue",
+          "max": 80
+        },
+        {
+          "kind": "text",
+          "key": "address",
+          "label": "Address or directions",
+          "max": 140
+        },
+        {
+          "kind": "text",
+          "key": "mapLink",
+          "label": "Google Maps link (optional)",
+          "max": 300,
+          "help": "Paste a Maps share link for the exact spot. Without it, the map searches for the venue and address."
+        }
+      ]
+    },
+    {
+      "title": "The day",
+      "fields": [
+        {
+          "kind": "objectList",
+          "key": "schedule",
+          "label": "Wedding day schedule",
+          "itemLabel": "Moment",
+          "max": 10,
+          "help": "Write each time like 2:00 pm or 14:00, on the wedding day above. Each moment gets its own add-to-calendar button, and the last one ends an hour after it starts.",
+          "fields": [
+            {
+              "key": "time",
+              "label": "Time",
+              "kind": "text"
+            },
+            {
+              "key": "title",
+              "label": "What happens",
+              "kind": "text"
+            },
+            {
+              "key": "note",
+              "label": "A short note (optional)",
+              "kind": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Details and reply",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "dressCode",
+          "label": "Dress code",
+          "max": 120
+        },
+        {
+          "kind": "text",
+          "key": "rsvpPhone",
+          "label": "WhatsApp number for replies",
+          "max": 20,
+          "help": "With the country code and no plus sign, like 254712345678."
+        },
+        {
+          "kind": "text",
+          "key": "rsvpBy",
+          "label": "Reply by",
+          "max": 80
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "partner1": "Zawadi",
+    "partner2": "Baraka",
+    "photos": [
+      {
+        "url": "/pack/butterfly-letter/zawadi.webp",
+        "caption": "Zawadi"
+      },
+      {
+        "url": "/pack/butterfly-letter/baraka.webp",
+        "caption": "Baraka"
+      },
+      {
+        "url": "/pack/butterfly-letter/garden_wide.webp",
+        "caption": "Where we will say it"
+      },
+      {
+        "url": "/pack/butterfly-letter/garden.webp",
+        "caption": "The rose arch"
+      }
+    ],
+    "recipient": "",
+    "sealHint": "Tap the envelope to open",
+    "intro": "Together with their families",
+    "request": "request the pleasure of your company at their wedding",
+    "welcome": "We have loved each other for a long time. Now we would love for you to be there as we say it **out loud**.",
+    "dateText": "Saturday, 12 June 2027",
+    "timeText": "2:00 pm",
+    "dateISO": "2027-06-12 14:00",
+    "timezone": "Africa/Nairobi",
+    "venue": "Rosewood Garden Estate",
+    "address": "12 Rosewood Lane, Karen, Nairobi",
+    "mapLink": "",
+    "schedule": [
+      {
+        "time": "1:30 pm",
+        "title": "Guests arrive",
+        "note": "Drinks on the lawn"
+      },
+      {
+        "time": "2:00 pm",
+        "title": "The ceremony",
+        "note": "In the rose garden"
+      },
+      {
+        "time": "3:30 pm",
+        "title": "Photos and cocktails",
+        "note": ""
+      },
+      {
+        "time": "5:30 pm",
+        "title": "Dinner",
+        "note": "Speeches between courses"
+      },
+      {
+        "time": "8:00 pm",
+        "title": "First dance and party",
+        "note": "Until late"
+      }
+    ],
+    "dressCode": "Garden formal. Soft colours, comfortable shoes.",
+    "rsvpPhone": "254700000000",
+    "rsvpBy": "Please reply by 1 May"
+  }
+}
