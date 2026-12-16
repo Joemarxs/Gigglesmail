@@ -29,6 +29,58 @@ const SHAPES: { value: QrShape; label: string }[] = [
 
 const SHARE_TEXT = 'A card for you';
 
+/** Designs that greet each guest by name when the link ends in ?to=Name. */
+const PERSONAL_DESIGNS = ['butterfly-letter'];
+
+function parseGuests(text: string) {
+  return text.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 300).map((line) => {
+    const m = line.match(/^(.*?)[\s,;:|-]*(\+?[\d][\d\s()-]{6,})$/);
+    const name = (m ? m[1] : line).trim().slice(0, 40);
+    const digits = m ? m[2].replace(/\D/g, '') : '';
+    return { name, phone: /^0\d{9}$/.test(digits) ? `254${digits.slice(1)}` : digits };   // 0712... becomes 254712...
+  }).filter((g) => g.name);
+}
+
+/** One link per guest: the card opens with "Dear <name>". The list stays in this browser only. */
+function GuestLinks({ card }: { card: Card }) {
+  const key = `gm-guests-${card.slug}`;
+  const [text, setText] = useState(() => { try { return localStorage.getItem(key) || ''; } catch { return ''; } });
+  const [copied, setCopied] = useState('');
+  const change = (v: string) => { setText(v); try { localStorage.setItem(key, v); } catch { /* private mode */ } };
+  const guests = parseGuests(text);
+  const linkFor = (name: string) => `${card.share_url}?to=${encodeURIComponent(name)}`;
+  const wa = (g: { name: string; phone: string }) => `https://wa.me/${g.phone}?text=${encodeURIComponent(`Dear ${g.name}, an invitation for you:\n${linkFor(g.name)}`)}`;
+  const copy = async (name: string) => {
+    try { await navigator.clipboard.writeText(linkFor(name)); setCopied(name); window.setTimeout(() => setCopied(''), 1600); } catch { window.prompt('Copy this link:', linkFor(name)); }
+  };
+  return (
+    <Paper className="p-6 space-y-4 mt-8" tilt={0.2}>
+      <h2 className="font-serif-elegant italic font-semibold text-3xl">Send to each guest</h2>
+      <p className="text-sm text-ink-soft leading-relaxed">Each guest gets their own link, and the invitation opens with their name on it. Write one guest per line, with their WhatsApp number if you have it (country code first, like <span className="font-semibold">254712345678</span>).</p>
+      <textarea value={text} onChange={(e) => change(e.target.value)} rows={5} spellCheck={false} aria-label="Guest list"
+        placeholder={'Wanjiru Kamau, 254712345678\nOtieno Odhiambo, 254722000111\nAunt Grace'}
+        className="w-full rounded-md border border-airmail-line bg-airmail-sheet px-3 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-post/30" />
+      {guests.length > 0 && (
+        <ul className="divide-y divide-airmail-line rounded-md border border-airmail-line bg-white">
+          {guests.map((g, i) => (
+            <li key={`${g.name}-${i}`} className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <span className="w-full sm:w-auto sm:flex-1 min-w-0 text-sm font-semibold break-words">{g.name}</span>
+              <button type="button" onClick={() => copy(g.name)} className="inline-flex items-center gap-1 h-9 px-3 rounded-md text-xs font-semibold border border-airmail-line text-ink-soft hover:text-ink">
+                {copied === g.name ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Link</>}
+              </button>
+              <a href={g.phone ? wa(g) : `https://wa.me/?text=${encodeURIComponent(`Dear ${g.name}, an invitation for you:\n${linkFor(g.name)}`)}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center h-9 px-3 rounded-md text-xs font-semibold bg-[#14213D] text-white hover:bg-[#0c1529]">
+                {g.phone ? 'WhatsApp' : 'Choose in WhatsApp'}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Paper>
+  );
+}
+
+
 /** The QR as a clean square picture to send: flat paper colour edge to edge (no see-through corners) with an even margin around it. */
 async function sharePicture(url: string, look: { shape: QrShape; ink: string; paper: string }): Promise<Blob> {
   const qr = await drawQr(url, look, 1200);
@@ -209,6 +261,7 @@ export default function SharePage() {
           <p className="text-xs text-ink-faint">A high-resolution PNG: good for WhatsApp and screens, and sharp enough to print on invitations.</p>
         </Paper>
       </div>
+      {PERSONAL_DESIGNS.includes(card.template) && <GuestLinks card={card} />}
     </div>
     </NightPage>
   );

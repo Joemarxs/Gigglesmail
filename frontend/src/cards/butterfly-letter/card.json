@@ -1,0 +1,89 @@
+{
+  "name": "The Butterfly Letter",
+  "category": "wedding",
+  "price": 700,
+  "accent": "#A8863C",
+  "paper": "#EFE3CC",
+  "sortOrder": 4,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A sealed envelope, a blue butterfly and a scroll in a rose garden.",
+  "description": "A vintage envelope sealed with wax and wheat sits on an old desk. Tap the seal, it cracks, the flap opens and a blue butterfly flies out into a rose garden, where it lands on a vase of flowers holding a scroll. Tap the scroll and it unrolls into your invitation, with your portraits, a live countdown, a map and a WhatsApp reply.",
+  "objectInk": "#F6E7C8",
+  "opensWith": "tapping the wax seal",
+  "sections": [
+    {
+      "title": "The couple",
+      "fields": [
+        { "kind": "text", "key": "partner1", "label": "First name (the bride)", "max": 40 },
+        { "kind": "text", "key": "partner2", "label": "Second name (the groom)", "max": 40 },
+        { "kind": "photos", "key": "photos", "label": "Two portraits", "max": 2, "help": "Photo 1 goes in the first gold frame and photo 2 in the second. Square or portrait photos with the face in the middle look best. Without photos the frames show the first letter of each name." }
+      ]
+    },
+    {
+      "title": "Who is it for?",
+      "fields": [
+        { "kind": "text", "key": "recipient", "label": "Guest name (optional)", "max": 40, "renames": true, "help": "Leave empty for a general invitation. To send each guest their own name, use the guest list on the share page after you pay." },
+        { "kind": "text", "key": "sealHint", "label": "Hint before opening", "max": 50 }
+      ]
+    },
+    {
+      "title": "The invitation",
+      "fields": [
+        { "kind": "text", "key": "intro", "label": "Line above the names", "max": 70 },
+        { "kind": "textarea", "key": "welcome", "label": "A few words for your guests", "rows": 4, "help": "$markup" },
+        { "kind": "text", "key": "dateText", "label": "Date", "max": 60 },
+        { "kind": "text", "key": "timeText", "label": "Time", "max": 30 },
+        { "kind": "text", "key": "dateISO", "label": "Date for the countdown", "max": 20, "help": "Write it as year-month-day and the time, like 2027-06-12 14:00. The countdown ticks live until then. Leave empty to hide it." }
+      ]
+    },
+    {
+      "title": "Where",
+      "fields": [
+        { "kind": "text", "key": "venue", "label": "Venue", "max": 80 },
+        { "kind": "text", "key": "address", "label": "Address or directions", "max": 140 },
+        { "kind": "text", "key": "mapLink", "label": "Google Maps link (optional)", "max": 300, "help": "Paste a Maps share link for the exact spot. Without it, the map searches for the venue and address." }
+      ]
+    },
+    {
+      "title": "The day",
+      "fields": [
+        { "kind": "objectList", "key": "programme", "label": "Programme", "itemLabel": "Moment", "max": 8, "fields": [
+          { "key": "time", "label": "Time", "kind": "text" },
+          { "key": "what", "label": "What happens", "kind": "text" }
+        ] },
+        { "kind": "text", "key": "dressCode", "label": "Dress code", "max": 120 }
+      ]
+    },
+    {
+      "title": "Reply",
+      "fields": [
+        { "kind": "text", "key": "rsvpPhone", "label": "WhatsApp number for replies", "max": 20, "help": "With the country code and no plus sign, like 254712345678." },
+        { "kind": "text", "key": "rsvpBy", "label": "Reply by", "max": 80 }
+      ]
+    }
+  ],
+  "demo": {
+    "partner1": "Amelia",
+    "partner2": "Daniel",
+    "photos": [],
+    "recipient": "",
+    "sealHint": "Tap the seal to open",
+    "intro": "Together with their families",
+    "welcome": "We have loved each other for a long time. Now we would love for you to be in the garden with us as we say it **out loud**.",
+    "dateText": "Saturday, 12 June 2027",
+    "timeText": "2:00 pm",
+    "dateISO": "2027-06-12 14:00",
+    "venue": "Rosewood Garden Estate",
+    "address": "12 Rosewood Lane, Karen, Nairobi",
+    "mapLink": "",
+    "programme": [
+      { "time": "2:00 pm", "what": "Ceremony in the rose garden" },
+      { "time": "3:30 pm", "what": "Photos and drinks" },
+      { "time": "5:30 pm", "what": "Dinner and dancing" }
+    ],
+    "dressCode": "Garden formal. Soft colours, comfortable shoes.",
+    "rsvpPhone": "254700000000",
+    "rsvpBy": "Please reply by 1 May"
+  }
+}

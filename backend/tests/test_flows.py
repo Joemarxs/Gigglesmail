@@ -4,6 +4,7 @@ import io
 import json
 from unittest import mock
 
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -35,6 +36,7 @@ class DearlyFlowTests(TestCase):
         CardDuration.objects.all().delete()      # these flows use the site-wide one-year lifetime; lengths have their own tests
 
     def setUp(self):
+        cache.clear()          # the sign-up throttle counts across tests
         self.client = APIClient()
         res = self.client.post("/api/auth/register/", {"email": "Joe@Example.com", "password": "kadi-nzuri-2027",
                                                        "display_name": "Joe"}, format="json")
@@ -162,6 +164,15 @@ class DearlyFlowTests(TestCase):
         html = self.client.get(f"/s/{card['slug']}").content.decode()
         self.assertIn('og:title" content="A card for Eddy"', html)
         self.assertIn("og/golden-hour.png", html)
+
+    def test_personal_share_link_greets_the_guest(self):
+        card = self.make_card()
+        self.client.post(f"/api/cards/{card['slug']}/publish/")
+        html = self.client.get(f"/s/{card['slug']}?to=Wanjiru%20K").content.decode()
+        self.assertIn('og:title" content="A card for Wanjiru K"', html)
+        self.assertIn("?to=Wanjiru+K", html)
+        long = self.client.get(f"/s/{card['slug']}?to=" + "x" * 200).content.decode()
+        self.assertNotIn("x" * 41, long)
 
     # --- Paystack
     def _start_payment(self, template="velvet-rose"):

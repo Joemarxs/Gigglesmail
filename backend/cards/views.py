@@ -1,3 +1,4 @@
+from urllib.parse import urlencode
 from django.conf import settings
 from django.db import transaction
 from django.db.models import F
@@ -219,7 +220,10 @@ def share_preview(request, slug):
             "title": "Giggles Mail", "description": "This card isn't available.", "target": settings.FRONTEND_URL,
             "image": request.build_absolute_uri(f"{settings.STATIC_URL}og/default.png"), "url": target,
         }, status=404)
-    who = card.recipient_name.strip()
+    guest = (request.GET.get("to") or "").strip()[:40]   # a personal link: ?to=Name
+    if guest:
+        target = f"{target}?{urlencode({'to': guest})}"
+    who = guest or card.recipient_name.strip()
     title = f"A card for {who}" if who else "You've got a card"
     return render(request, "share_preview.html", {
         "title": title,
