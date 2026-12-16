@@ -292,7 +292,8 @@ function Letter({ c, guest, onClose }: { c: Content; guest: string; onClose: () 
   return (
     <motion.div ref={boxRef} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ zIndex: 30, background: 'rgba(24,16,8,.55)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', overscrollBehavior: 'contain' }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-      <div className="sticky top-0 h-0 flex justify-end pr-3 pt-3" style={{ zIndex: 40 }}>
+      {/* top left, because the music button sits top right */}
+      <div className="sticky top-0 h-0 flex justify-start pl-3 pt-3" style={{ zIndex: 40 }}>
         <button type="button" onClick={onClose} aria-label="Close the invitation" className="w-11 h-11 rounded-full text-2xl leading-none flex items-center justify-center" style={{ background: 'rgba(246,231,200,.94)', color: BURGUNDY, boxShadow: '0 4px 14px rgba(0,0,0,.4)' }}>×</button>
       </div>
 
