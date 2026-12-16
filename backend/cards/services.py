@@ -1,6 +1,6 @@
 """Putting a card live: the price, the free card, and how long it stays open."""
 from datetime import timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 
@@ -16,6 +16,19 @@ def free_card_available(user) -> bool:
 
 def active_durations():
     return list(CardDuration.objects.filter(is_active=True))
+
+
+def card_fee(total_kes, percent=None) -> int:
+    """The card processing fee in whole KES for a price, rounded up. 0 when the admin set none."""
+    pct = Decimal(SiteSettings.get().card_fee_percent if percent is None else percent)
+    if total_kes <= 0 or pct <= 0:
+        return 0
+    return int((Decimal(total_kes) * pct / 100).to_integral_value(rounding=ROUND_CEILING))
+
+
+def shown_fee(shown_total, percent=None) -> Decimal:
+    pct = Decimal(SiteSettings.get().card_fee_percent if percent is None else percent)
+    return (Decimal(shown_total) * pct / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def pick_duration(card, wanted_id=None):
@@ -57,7 +70,8 @@ def checkout_info(card, request, duration_id=None) -> dict:
     """What the editor needs at the Send step: whether payment is due, the options, and the total for the chosen one."""
     if not card.needs_payment:
         return {"required": False, "renewal": False, "free": False, "price": 0, "currency": "KES",
-                "display_price": 0.0, "display_currency": "KES", "options": [], "duration": card.duration_id}
+                "display_price": 0.0, "display_currency": "KES", "options": [], "duration": card.duration_id,
+                "card_fee_percent": 0.0, "card_fee": 0, "display_card_fee": 0.0, "methods": region.payment_channels(request)}
     chosen = pick_duration(card, duration_id)
     free, total, shown, shown_cur = quote(card, request, chosen)
     options = []
@@ -65,10 +79,12 @@ def checkout_info(card, request, duration_id=None) -> dict:
         _, t, sh, _c = quote(card, request, d)
         extra_shown = (Decimal(d.price_kes) / Decimal(SiteSettings.get().usd_kes_rate)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if _c == "USD" else d.price_kes
         options.append({"id": d.id, "label": d.label, "days": d.days, "extra": d.price_kes, "price": t, "display_price": float(sh),
-                        "display_extra": float(extra_shown)})
+                        "display_extra": float(extra_shown), "card_fee": card_fee(t), "display_card_fee": float(shown_fee(sh))})
     return {"required": total > 0, "renewal": card.is_paid() and card.is_expired, "free": free, "price": total, "currency": "KES",
             "display_price": float(shown), "display_currency": shown_cur, "lifetime_days": lifetime_days(chosen),
-            "options": options, "duration": chosen.id if chosen else None}
+            "options": options, "duration": chosen.id if chosen else None,
+            "card_fee_percent": float(SiteSettings.get().card_fee_percent), "card_fee": card_fee(total), "display_card_fee": float(shown_fee(shown)),
+            "methods": region.payment_channels(request)}
 
 
 def activate_card(card, *, free=False, duration=None):

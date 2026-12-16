@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from cards.models import Card
-from cards.services import pick_duration, quote
+from cards.services import card_fee, pick_duration, quote, shown_fee
 
 from . import paystack, region
 from .models import Payment
@@ -43,9 +43,17 @@ class InitializePaymentView(APIView):
         if price <= 0:
             return Response({"detail": "This card is free. Send it without paying."}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Paystack offers M-Pesa and card on its own page, so the buyer picks here; only card carries the processing fee
+        allowed = region.payment_channels(request)
+        method = str(request.data.get("method") or "")
+        if method not in allowed:
+            method = allowed[0]
+        fee = card_fee(price) if method == "card" else 0
+        if fee:
+            shown = shown + shown_fee(shown) if shown_cur != "KES" else shown + fee
         payment = Payment.objects.create(
             user=request.user, card=card, label=card.template.name, duration=duration, free_card=free,
-            amount=price, currency="KES",       # always what Paystack is charged
+            amount=price + fee, fee=fee, currency="KES",       # always what Paystack is charged
             country=region.country_of(request) if region.country_of(request) != "ZZ" else "",
         )
         if shown_cur != payment.currency:
@@ -59,7 +67,7 @@ class InitializePaymentView(APIView):
                 reference=payment.reference,
                 callback_url=f"{settings.FRONTEND_URL}/pay/return",
                 metadata={"user_id": request.user.id, "card": card.slug, "design": card.template.name, "days": duration.days if duration else None},
-                channels=region.payment_channels(request),
+                channels=[method],
             )
         except paystack.PaystackError as exc:
             payment.status = Payment.Status.FAILED

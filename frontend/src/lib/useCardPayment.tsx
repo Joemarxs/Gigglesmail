@@ -13,10 +13,10 @@ export function useCardPayment(onPaid: (cardSlug: string) => void, onClosed?: ()
 
   useEffect(preloadPaystack, []);
 
-  const pay = useCallback(async (slug: string, duration?: number | null) => {
+  const pay = useCallback(async (slug: string, duration?: number | null, method?: string) => {
     setBusy(true); setError(null);
     try {
-      const res = await api<Init>('/wallet/payments/initialize/', { method: 'POST', body: { card: slug, duration: duration ?? undefined } });
+      const res = await api<Init>('/wallet/payments/initialize/', { method: 'POST', body: { card: slug, duration: duration ?? undefined, method } });
       try {
         if (!res.access_code) throw new Error('no access code');
         await openCheckout(res.access_code, {

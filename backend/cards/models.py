@@ -265,6 +265,8 @@ class SiteSettings(models.Model):
     support_email = models.EmailField(blank=True, help_text="Shown in the footer and on payment help. Leave empty to show none.")
     usd_kes_rate = models.DecimalField(max_digits=8, decimal_places=2, default=129,
                                        help_text="How many KES make one US dollar. Used to show USD prices that have none set.")
+    card_fee_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0,
+                                           help_text="Extra percent added when someone pays by card (the card processing fee). 0 means no extra. M-Pesa is never charged it.")
     sample_card_key = models.SlugField(blank=True, help_text="Design opened by the landing page's 'Open a sample' button. Empty uses the default.")
 
     class Meta:

@@ -23,6 +23,7 @@ class Payment(models.Model):
     label = models.CharField(max_length=80, blank=True, help_text="What was bought, e.g. the design's name")
     reference = models.CharField(max_length=64, unique=True, default=_reference)
     amount = models.PositiveIntegerField(help_text="Whole currency units at purchase time")
+    fee = models.PositiveIntegerField(default=0, help_text="Card processing fee included in the amount, in whole currency units")
     currency = models.CharField(max_length=3, default="KES")
     shown_currency = models.CharField(max_length=3, blank=True, help_text="Currency the customer saw, if different from what was charged")
     shown_amount = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)

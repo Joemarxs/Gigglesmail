@@ -137,7 +137,7 @@ class AdminSiteView(APIView):
 
     def _data(self, s):
         return {"support_email": s.support_email, "sample_card_key": sample_key(s), "usd_kes_rate": str(s.usd_kes_rate),
-                "card_lifetime_days": s.card_lifetime_days, "free_cards_per_account": s.free_cards_per_account,
+                "card_fee_percent": str(s.card_fee_percent), "card_lifetime_days": s.card_lifetime_days, "free_cards_per_account": s.free_cards_per_account,
                 "sample_options": list(CardTemplate.objects.filter(is_active=True).order_by("sort_order", "name").values("key", "name"))}
 
     def get(self, request):
@@ -154,6 +154,14 @@ class AdminSiteView(APIView):
                 return Response({"usd_kes_rate": "Enter how many KES make one US dollar, for example 129."},
                                 status=status.HTTP_400_BAD_REQUEST)
             s.usd_kes_rate = rate
+        if "card_fee_percent" in request.data:
+            try:
+                pct = Decimal(str(request.data["card_fee_percent"]).strip() or "0").quantize(Decimal("0.01"))
+            except (InvalidOperation, ValueError):
+                pct = Decimal(-1)
+            if not Decimal("0") <= pct <= Decimal("30"):
+                return Response({"card_fee_percent": "Enter a percent from 0 to 30, for example 4."}, status=status.HTTP_400_BAD_REQUEST)
+            s.card_fee_percent = pct
         for field, top in (("card_lifetime_days", 3650), ("free_cards_per_account", 100)):
             if field in request.data:
                 try:

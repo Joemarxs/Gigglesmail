@@ -61,8 +61,14 @@ export interface Checkout {
   display_currency: string;
   lifetime_days?: number;
   /** The lengths the card can be open for, each with the total price of sending it that way */
-  options: { id: number; label: string; days: number; extra: number; price: number; display_price: number; display_extra: number }[];
+  options: { id: number; label: string; days: number; extra: number; price: number; display_price: number; display_extra: number; card_fee?: number; display_card_fee?: number }[];
   duration: number | null;
+  /** Extra percent the admin adds for paying by card, and what that comes to on this total */
+  card_fee_percent?: number;
+  card_fee?: number;
+  display_card_fee?: number;
+  /** Ways to pay on offer: M-Pesa (mobile_money) and card in Kenya, card only elsewhere */
+  methods?: ('mobile_money' | 'card')[];
 }
 
 export type MusicMode = 'auto' | 'none' | 'library' | 'upload' | 'youtube';

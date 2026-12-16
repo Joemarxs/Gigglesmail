@@ -122,8 +122,10 @@ export default function EditorPage() {
   const paid = useCardPayment((paidSlug) => navigate(`/cards/${paidSlug}/share?new=1`));
 
   const chosenId = lengthId ?? card?.checkout.duration ?? null;
+  const [method, setMethod] = useState<'mobile_money' | 'card'>('mobile_money');
 
   const publish = async () => {
+    const payMethod = card?.checkout.methods?.includes(method) ? method : card?.checkout.methods?.[0];
     if (!card) return;
     setError(null);
     paid.setError(null);
@@ -135,7 +137,7 @@ export default function EditorPage() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 402) {
         setCard((c) => (c ? { ...c, checkout: e.data.checkout as Checkout } : c));
-        await paid.pay(slug, chosenId);        // opens Paystack; the card goes live once the payment is confirmed
+        await paid.pay(slug, chosenId, payMethod);        // opens Paystack; the card goes live once the payment is confirmed
       } else {
         setError((e as Error).message);
       }
@@ -161,6 +163,11 @@ export default function EditorPage() {
   const base = card.checkout;
   const opt = base.options.find((o) => o.id === chosenId);
   const checkout = opt ? { ...base, price: opt.price, display_price: opt.display_price, required: opt.price > 0, lifetime_days: opt.days } : base;
+  const methods = base.methods ?? ['card'];
+  const payBy = methods.includes(method) ? method : methods[0];
+  const feePct = base.card_fee_percent ?? 0;
+  const fee = payBy === 'card' && feePct > 0 && checkout.required ? { amount: opt?.card_fee ?? base.card_fee ?? 0, shown: opt?.display_card_fee ?? base.display_card_fee ?? 0 } : null;
+  const totalLabel = shownPrice({ price: checkout.price + (fee?.amount ?? 0), currency: checkout.currency, display_price: checkout.display_price + (fee?.shown ?? 0), display_currency: checkout.display_currency });
   const days = checkout.lifetime_days ?? 365;
   const lifetime = opt ? opt.label : days === 0 ? 'good' : days % 365 === 0 ? (days === 365 ? 'a year' : `${days / 365} years`) : days % 30 === 0 && days > 30 ? `${days / 30} months` : `${days} days`;
   const saveLabel = { saved: 'All changes saved', saving: 'Saving…', dirty: 'Unsaved changes', error: 'Not saved' }[save];
@@ -258,6 +265,23 @@ export default function EditorPage() {
                 <div className="text-sm space-y-1.5">
                   <div className="flex justify-between gap-3 font-bold text-base"><span>{checkout.free ? `${opt?.label ?? "Longer stay"} (first card free)` : card.template_detail.name}</span><span>{shownPrice({ price: checkout.price, currency: checkout.currency, display_price: checkout.display_price, display_currency: checkout.display_currency })}</span></div>
                   <p className="text-ink-soft">{checkout.renewal ? 'Pay again to open this card for another ' : 'You pay once. Your voice note and music are included, and the card stays open for '}{lifetime}, then the link stops working.</p>
+                  {methods.length > 1 && (
+                    <fieldset className="pt-1">
+                      <legend className="text-sm font-semibold mb-2">How will you pay?</legend>
+                      <div className="grid grid-cols-2 gap-2">
+                        {methods.map((m) => (
+                          <label key={m} className={`cursor-pointer rounded-md border px-3 py-2 text-sm ${payBy === m ? 'border-post bg-stamp-tint' : 'border-airmail-line hover:border-ink-faint'}`}>
+                            <input type="radio" name="pay-method" className="sr-only" checked={payBy === m} onChange={() => setMethod(m)} />
+                            <span className="block font-semibold">{m === 'card' ? 'Card' : 'M-Pesa'}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  {fee && (
+                    <div className="flex justify-between gap-3 text-ink-soft"><span>Card processing fee</span><span>{shownPrice({ price: fee.amount, currency: checkout.currency, display_price: fee.shown, display_currency: checkout.display_currency })}</span></div>
+                  )}
+                  {fee && <div className="flex justify-between gap-3 font-bold text-base border-t border-airmail-line pt-1.5"><span>Total</span><span>{totalLabel}</span></div>}
                   {chargeNote({ price: checkout.price, currency: checkout.currency, display_currency: checkout.display_currency }) && (
                     <p className="text-xs text-ink-faint">{chargeNote({ price: checkout.price, currency: checkout.currency, display_currency: checkout.display_currency })} at checkout.</p>
                   )}
@@ -269,7 +293,7 @@ export default function EditorPage() {
               )}
               {(error || paid.error) && <Notice tone="error">{error || paid.error}</Notice>}
               <Button className="w-full" size="lg" busy={publishing || paid.busy} onClick={publish}>
-                {checkout.required ? `Pay ${shownPrice({ price: checkout.price, currency: checkout.currency, display_price: checkout.display_price, display_currency: checkout.display_currency })} and send` : live ? 'Go to share page' : checkout.free ? 'Send for free' : 'Publish'}
+                {checkout.required ? `Pay ${totalLabel} and send` : live ? 'Go to share page' : checkout.free ? 'Send for free' : 'Publish'}
               </Button>
               {live && <Link to={`/cards/${slug}/share`} className="block text-center text-sm font-semibold text-post hover:underline">Open share page</Link>}
               {card.published_at && timeLeft(card) && !timeLeft(card)!.expired && (
