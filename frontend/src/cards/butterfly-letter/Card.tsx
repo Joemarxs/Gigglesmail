@@ -79,8 +79,11 @@ export default function ButterflyLetter({ content }: { content: Content }) {
     const W = Math.min(w * 0.9, (h * 0.56 - 12) / 0.77, 760);
     const Hh = (W * EH) / EW, envL = (w - W) / 2, envTop = h * 0.56 - Hh / 2, hingeY = envTop + (Hh * HINGE) / EH;
     const tall = w / h < 0.8;                       // phones: the garden fills the screen; wide screens: it sits in the middle with soft sides
-    const sH = tall ? Math.max(h, w / STAGE_AR) : h, sW = sH * STAGE_AR, sL = (w - sW) / 2, sT = (h - sH) / 2;
-    const vH = Math.min(sH * 0.42, h * 0.5), vW = (vH * VASE.w) / VASE.h, vL = sL + sW / 2 - vW / 2, vT = sT + sH * 0.728 - vH;
+    // phones: the tall garden fills the screen. Wider screens: the wide garden fills the whole screen (never stretched or letterboxed)
+    const sH = tall ? Math.max(h, w / STAGE_AR) : Math.max(h, (w * 9) / 16), sW = tall ? sH * STAGE_AR : (sH * 16) / 9;
+    const sL = (w - sW) / 2, sT = tall ? (h - sH) / 2 : (h - sH) * 0.85;
+    const vH = tall ? Math.min(sH * 0.42, h * 0.5) : Math.min(sH * 0.5, h * 0.64), vW = (vH * VASE.w) / VASE.h;
+    const vL = sL + sW * (tall ? 0.5 : 0.499) - vW / 2, vT = sT + sH * (tall ? 0.728 : 0.825) - vH;
     const rW = vW * 0.34, rH = (rW * REST.h) / REST.w;
     const bloom = { x: vL + BLOOM.x * vW, y: vT + BLOOM.y * vH };
     const rest = { l: bloom.x - rW * 0.55, t: bloom.y - rH * 0.86, w: rW, h: rH };
@@ -94,24 +97,24 @@ export default function ButterflyLetter({ content }: { content: Content }) {
     const G = gRef.current;
     const cx = G.w / 2;
     const path: Pt[] = [
-      [cx, G.envTop + G.Hh * 0.5], [cx + G.w * 0.02, G.hingeY - G.h * 0.1], [G.w * 0.2, G.h * 0.2], [G.w * 0.8, G.h * 0.13],
-      [G.w * 0.8, G.h * 0.38], [Math.max(G.w * 0.12, G.bloom.x - G.w * 0.34), G.bloom.y - G.h * 0.2], [G.rest.l + G.rest.w * 0.5, G.rest.t + G.rest.h * 0.4],
+      [cx, G.envTop + G.Hh * 0.5], [cx + G.w * 0.01, G.hingeY - G.h * 0.12], [G.w * 0.3, G.h * 0.22], [G.w * 0.62, G.h * 0.15],
+      [G.w * 0.68, G.h * 0.33], [Math.max(G.w * 0.1, G.bloom.x - G.w * 0.1), G.bloom.y - G.h * 0.14], [G.rest.l + G.rest.w * 0.5, G.rest.t + G.rest.h * 0.4],
     ];
-    const finalScale = (G.rest.w * 1.5) / G.bw, D = 5400, t0 = performance.now();
+    const finalScale = (G.rest.w * 1.5) / G.bw, D = 11000, t0 = performance.now();
     let rot = 0;
     setFlying(true);
     const frame = (now: number) => {
       if (!alive.current) return done();
-      const raw = Math.min((now - t0) / D, 1), u = 0.45 * raw + 0.55 * smooth(raw);
+      const raw = Math.min((now - t0) / D, 1), u = 0.3 * raw + 0.7 * smooth(raw);
       const [x, y] = spline(path, u), [x2, y2] = spline(path, Math.min(u + 0.012, 1));
       const calm = 1 - Math.pow(raw, 5);
-      const wx = Math.sin(now / 190) * 9 * calm, wy = Math.sin(now / 130) * 7 * calm;
+      const wx = Math.sin(now / 520) * 7 * calm, wy = Math.sin(now / 340) * 5 * calm;
       const target = (Math.atan2(x2 - x, -(y2 - y)) * 180) / Math.PI;
       let dr = target - rot; while (dr > 180) dr -= 360; while (dr < -180) dr += 360;
-      rot += dr * (raw > 0.93 ? 0.04 : 0.1);
-      const sc = u < 0.22 ? 0.4 + 0.6 * smooth(u / 0.22) : 1 + (finalScale - 1) * smooth((u - 0.22) / 0.78);
-      const ramp = Math.min(raw / 0.1, 1), settle = raw > 0.88 ? (raw - 0.88) / 0.12 : 0;
-      const beat = 0.5 + 0.5 * Math.sin(now * 0.0262);
+      rot += dr * (raw > 0.93 ? 0.02 : 0.045);
+      const sc = u < 0.14 ? 0.4 + 0.6 * smooth(u / 0.14) : 1 + (finalScale - 1) * smooth((u - 0.14) / 0.86);
+      const ramp = Math.min(raw / 0.08, 1), settle = raw > 0.9 ? (raw - 0.9) / 0.1 : 0;
+      const beat = 0.5 + 0.5 * Math.sin(now * 0.0145);
       const theta = (70 * (1 - ramp) + ramp * (6 + 58 * beat)) * (1 - settle) + 62 * settle;
       const el = flyEl.current;
       if (el) el.style.transform = `translate(${x + wx - G.bw / 2}px, ${y + wy - G.bh / 2}px) rotate(${rot}deg) scale(${sc})`;
@@ -131,7 +134,7 @@ export default function ButterflyLetter({ content }: { content: Content }) {
     animate(flap, 180, { duration: 1.5, ease: [0.45, 0.05, 0.25, 1] });
     await sleep(1150); if (!alive.current) return;
     setPhase('flying');
-    window.setTimeout(() => { if (alive.current) { setSceneGone(true); setGardenOn(true); } }, 3000);
+    window.setTimeout(() => { if (alive.current) { setSceneGone(true); setGardenOn(true); } }, 2200);
     await fly(); if (!alive.current) return;
     setFlying(false); setLanded(true); setPhase('garden');
   };
@@ -147,7 +150,7 @@ export default function ButterflyLetter({ content }: { content: Content }) {
   return (
     <div ref={root} className="relative w-full h-screen h-[100dvh] overflow-hidden select-none" style={{ background: '#1a0f0a', color: INK }}>
       {/* ───────── the desk and the envelope ───────── */}
-      <div className="absolute inset-0" style={{ opacity: sceneGone ? 0 : 1, transition: 'opacity 1.6s ease', pointerEvents: sceneGone ? 'none' : 'auto' }}>
+      <div className="absolute inset-0" style={{ opacity: sceneGone ? 0 : 1, transition: 'opacity 6s ease-in-out', pointerEvents: sceneGone ? 'none' : 'auto' }}>
         <img src={`${P}${portrait ? 'desk_portrait' : 'desk'}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 38%, rgba(12,6,2,.6) 100%)' }} />
 
@@ -209,21 +212,26 @@ export default function ButterflyLetter({ content }: { content: Content }) {
       </div>
 
       {/* ───────── the garden ───────── */}
-      <div className="absolute inset-0" style={{ opacity: gardenOn ? 1 : 0, transition: 'opacity 2s ease', pointerEvents: gardenOn ? 'auto' : 'none' }}>
-        {!g.tall && <img src={`${P}garden.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={{ filter: 'blur(16px) brightness(.8) saturate(1.1)', transform: 'scale(1.2)' }} />}
-        <img src={`${P}garden.webp`} alt="" draggable={false} className="absolute pointer-events-none"
-          style={{ left: g.sL, top: g.sT, width: g.sW, height: g.sH, maxWidth: 'none', ...(g.tall ? {} : { WebkitMaskImage: 'linear-gradient(to right,transparent 0,#000 13%,#000 87%,transparent 100%)', maskImage: 'linear-gradient(to right,transparent 0,#000 13%,#000 87%,transparent 100%)' }) }} />
+      <div className="absolute inset-0" style={{ opacity: gardenOn ? 1 : 0, transition: 'opacity 6s ease-in-out', pointerEvents: gardenOn ? 'auto' : 'none' }}>
+        <div className="absolute inset-0" style={{ transformOrigin: `${g.vL + g.vW * SCROLL.x}px ${g.vT + g.vH * SCROLL.y}px`, transform: landed ? 'scale(1.4)' : 'scale(1)', transition: landed ? 'transform 7s cubic-bezier(.3,.1,.2,1)' : 'none' }}>
+        <img src={`${P}${g.tall ? 'garden' : 'garden_wide'}.webp`} alt="" draggable={false} className="absolute pointer-events-none"
+          style={{ left: g.sL, top: g.sT, width: g.sW, height: g.sH, maxWidth: 'none', transform: gardenOn ? 'scale(1)' : 'scale(1.07)', transition: 'transform 9s cubic-bezier(.2,.6,.2,1)' }} />
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 60%, rgba(255,236,190,.14), rgba(0,0,0,0) 55%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(10,16,6,.35) 100%)' }} />
 
         {/* the vase, standing on the stone table */}
         <div className="absolute pointer-events-none" style={{ left: g.vL + g.vW * 0.08, top: g.vT + g.vH * 0.985, width: g.vW * 0.84, height: g.vH * 0.06, background: 'radial-gradient(ellipse at 50% 50%, rgba(40,24,10,.55), rgba(40,24,10,0) 68%)', filter: 'blur(3px)' }} />
         <motion.img src={`${P}vase.webp`} alt="" draggable={false} className="absolute pointer-events-none" style={{ left: g.vL, top: g.vT, width: g.vW, height: g.vH, maxWidth: 'none', filter: 'drop-shadow(0 6px 10px rgba(30,20,8,.35))' }}
-          initial={false} animate={{ opacity: gardenOn ? 1 : 0, y: gardenOn ? 0 : 16 }} transition={{ duration: 1.4, delay: 0.4 }} />
+          initial={false} animate={{ opacity: gardenOn ? 1 : 0, y: gardenOn ? 0 : 16 }} transition={{ duration: 3, delay: 2.5 }} />
 
         {landed && !letter && (
           <motion.span aria-hidden className="absolute rounded-full pointer-events-none" style={{ left: g.vL + g.vW * SCROLL.x - g.vW * 0.32, top: g.vT + g.vH * SCROLL.y - g.vW * 0.32, width: g.vW * 0.64, height: g.vW * 0.64, background: 'radial-gradient(circle, rgba(255,226,150,.8), rgba(255,226,150,0) 64%)', mixBlendMode: 'screen' }}
             initial={{ opacity: 0 }} animate={{ opacity: [0.15, 0.85, 0.15], scale: [0.9, 1.1, 0.9] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} />
         )}
+        {landed && !letter && [0, 0.9, 1.8].map((d) => (
+          <motion.span key={d} aria-hidden className="absolute rounded-full pointer-events-none"
+            style={{ left: g.vL + g.vW * SCROLL.x - g.vW * 0.09, top: g.vT + g.vH * SCROLL.y - g.vW * 0.09, width: g.vW * 0.18, height: g.vW * 0.18, border: '2.5px solid rgba(255,232,170,.95)', boxShadow: '0 0 14px rgba(255,220,140,.8), inset 0 0 12px rgba(255,220,140,.5)' }}
+            initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: [0, 0.95, 0], scale: [0.4, 1.5, 2.6] }} transition={{ duration: 2.7, repeat: Infinity, ease: 'easeOut', delay: d }} />
+        ))}
         {landed && (
           <button type="button" aria-label="Unroll the invitation" onClick={() => setLetter(true)} className="absolute focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD25E]"
             style={{ left: g.vL + g.vW * 0.34, top: g.vT - g.vH * 0.02, width: g.vW * 0.32, height: g.vH * 0.5, background: 'transparent', cursor: 'pointer', zIndex: 5 }} />
@@ -232,6 +240,8 @@ export default function ButterflyLetter({ content }: { content: Content }) {
         {/* the butterfly, resting on a bloom */}
         <motion.img src={`${P}resting.webp`} alt="" draggable={false} className="absolute pointer-events-none" style={{ left: g.rest.l, top: g.rest.t, width: g.rest.w, height: g.rest.h, maxWidth: 'none', transformOrigin: '30% 90%', filter: 'drop-shadow(0 3px 4px rgba(0,0,0,.35))' }}
           initial={false} animate={landed ? { opacity: 1, rotate: [0, 2.5, -1, 0] } : { opacity: 0 }} transition={landed ? { opacity: { duration: 0.35 }, rotate: { duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 } } : { duration: 0.1 }} />
+
+        </div>
 
         <p className="absolute left-0 right-0 text-center font-['Cormorant_Garamond'] italic pointer-events-none px-4"
           style={{ bottom: Math.max(26, g.h * 0.055), fontSize: 24, color: '#FFFBEF', textShadow: '0 1px 3px rgba(0,0,0,.85), 0 2px 16px rgba(0,0,0,.8)', opacity: landed && !letter ? 1 : 0, transition: 'opacity .8s .8s' }}>
