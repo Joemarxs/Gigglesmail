@@ -30,7 +30,7 @@ const SHAPES: { value: QrShape; label: string }[] = [
 const SHARE_TEXT = 'A card for you';
 
 /** Designs that greet each guest by name when the link ends in ?to=Name. */
-const PERSONAL_DESIGNS = ['butterfly-letter', 'christmas-popup', 'christmas-airmail'];
+const PERSONAL_DESIGNS = ['butterfly-letter', 'christmas-popup', 'christmas-airmail', 'wedding-suite'];
 
 function parseGuests(text: string) {
   return text.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 300).map((line) => {
