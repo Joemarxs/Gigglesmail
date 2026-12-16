@@ -1,13 +1,11 @@
 import re
 from unittest import mock
 
-from django.core import mail as djmail  # noqa: F401
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from cards.models import Card, CardTemplate
 from wallet.models import Payment
 
 PW = "kadi-nzuri-2027"

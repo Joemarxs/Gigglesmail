@@ -1,7 +1,4 @@
-import io
-
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 

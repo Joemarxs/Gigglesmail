@@ -33,7 +33,6 @@ export default function TreasureChest({ content }: { content: TreasureChestConte
   const [phase, setPhase] = useState<Phase>('beach');
   const [dug, setDug] = useState(0);
   const [burst, setBurst] = useState(0);
-  const [lockOpen, setLockOpen] = useState(false);
   const [shown, setShown] = useState<'closed' | 'unlocked' | 'open' | 'full'>('closed');
   const [step, setStep] = useState(-1);
   const [zoom, setZoom] = useState(1);
@@ -56,7 +55,7 @@ export default function TreasureChest({ content }: { content: TreasureChestConte
   const unlock = () => {
     if (phase !== 'chest') return;
     setPhase('unlocking'); setZoom(1.7);
-    later(() => { setShown('unlocked'); setLockOpen(true); }, 1000);
+    later(() => { setShown('unlocked'); }, 1000);
     later(() => setZoom(1), 1900);
     later(() => { setShown('open'); setPhase('open'); setBurst((b) => b + 1); }, 2900);
     later(() => setShown('full'), 3700);
@@ -68,7 +67,7 @@ export default function TreasureChest({ content }: { content: TreasureChestConte
     const id = window.setTimeout(() => setStep((x) => x + 1), 2600); return () => clearTimeout(id);
   }, [phase, step, lines.length]);
 
-  const bgBeach = '#8d7459', bgMap = '#5d4936', bgSand = '#b6a794', bgChest = '#55493e';
+  const bgMap = '#5d4936', bgSand = '#b6a794', bgChest = '#55493e';
   const hint = phase === 'beach' ? content.sealHint : phase === 'map' && xHot ? 'tap the X' : phase === 'dig' ? (dug === 0 ? 'tap the sand to dig' : 'keep digging…') : phase === 'chest' ? 'tap the lock' : '';
   const glow = (phase === 'open' || phase === 'treasure' || phase === 'scroll');
 

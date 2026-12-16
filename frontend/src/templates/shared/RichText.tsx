@@ -1,4 +1,4 @@
-import React, { Fragment } from 'react';
+import { Fragment } from 'react';
 
 /**
  * Renders the tiny markup people can type in the editor:

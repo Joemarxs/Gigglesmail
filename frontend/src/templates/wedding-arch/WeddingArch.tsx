@@ -16,7 +16,7 @@ export const BLOOMS: Record<string, { a: string; b: string; c: string; label: st
 export default function WeddingArch({ content }: { content: WeddingArchContent }) {
   const audio = useCardAudio();
   const [broken, setBroken] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [, setOpen] = useState(false);
   const [more, setMore] = useState(false);
   const details = useRef<HTMLDivElement>(null);
   const rig = useRef<ArchRig | null>(null);

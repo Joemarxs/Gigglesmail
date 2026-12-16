@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AudioDock, useCardAudio } from '../shared/audio';
 import { RichText, isSafeUrl } from '../shared/RichText';
@@ -27,7 +27,7 @@ export default function SurpriseParty({ content }: { content: SurprisePartyConte
   const [panel, setPanel] = useState<Panel>(null);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [burst, setBurst] = useState(0);
-  const [started, setStarted] = useState(false);
+  const [, setStarted] = useState(false);
   const [giftsReady, setGiftsReady] = useState(false);
   const [view, setView] = useState({ w: 0, h: 0, vw: 0, vh: 0 });
   const wrap = useRef<HTMLDivElement>(null);

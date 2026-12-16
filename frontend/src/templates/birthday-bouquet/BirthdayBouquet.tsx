@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AudioDock, useCardAudio } from '../shared/audio';
 import { RichText, isSafeUrl } from '../shared/RichText';

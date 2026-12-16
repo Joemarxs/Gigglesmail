@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Check, Copy, Download, ExternalLink, Share2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useDocumentTitle } from '../lib/hooks';
-import type { Card, QrStyle } from '../lib/types';
-import { Button, ButtonLink, Notice, Spinner } from '../components/ui';
+import type { Card } from '../lib/types';
+import { Button, Notice, Spinner } from '../components/ui';
 import { canvasToBlob, drawQr, type QrShape } from '../lib/qrArt';
 import { Backdrop, NightPage, Paper, PageTitle } from '../components/Night';
 

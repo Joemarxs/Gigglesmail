@@ -72,10 +72,6 @@ const DOOR_OPTIONS = [
   { value: 'mustard', label: 'Mustard' }, { value: 'red', label: 'Cherry red' }, { value: 'teal', label: 'Teal' },
 ];
 
-const POSES = ['idle', 'waving', 'tilting', 'jumping', 'dancing', 'celebrating', 'shocked'].map((p) => ({
-  value: p, label: p[0].toUpperCase() + p.slice(1),
-}));
-
 export const TEMPLATES: Record<string, TemplateDefinition> = {
   'golden-hour': {
     key: 'golden-hour',

@@ -5,7 +5,6 @@ USD price instead, so they know roughly what their card will be billed.
 """
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.conf import settings
 
 # Headers set by the usual hosts / CDNs. Cloudflare's is the one to count on.
 COUNTRY_HEADERS = ("HTTP_CF_IPCOUNTRY", "HTTP_CLOUDFRONT_VIEWER_COUNTRY", "HTTP_X_VERCEL_IP_COUNTRY",

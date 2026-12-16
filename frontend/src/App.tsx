@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './lib/auth';
 import { FavoritesProvider } from './lib/favorites';
 import { Shell } from './components/Shell';
@@ -43,12 +44,29 @@ function RouteMeta() {
   return null;
 }
 
+/** A new page opens at its top (or at its #anchor); going back leaves the scroll to the browser. */
+function ScrollManager() {
+  const { pathname, search, hash } = useLocation();
+  const type = useNavigationType();
+  useEffect(() => {
+    if (type === 'POP') return;
+    if (hash) {
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (target) { target.scrollIntoView(); return; }
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, search, hash, type]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <RouteMeta />
+      <ScrollManager />
       <AuthProvider>
       <FavoritesProvider>
+        <ErrorBoundary>
         <Suspense fallback={<Spinner />}>
           <Routes>
             {/* Full-screen, no platform chrome */}
@@ -80,6 +98,7 @@ export default function App() {
             </Route>
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </FavoritesProvider>
       </AuthProvider>
     </BrowserRouter>

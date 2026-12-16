@@ -88,7 +88,7 @@ class EnvTypoToleranceTests(TestCase):
     """A Render form is easy to mistype: https:// or a trailing slash must not lock every request out with a 400."""
 
     def _settings(self, **env):
-        import importlib, os, sys
+        import importlib, os
         base = dict(os.environ, DEBUG="false", SECRET_KEY="x" * 60, USE_R2="false", FRONTEND_URL="https://x.com",
                     BACKEND_PUBLIC_URL="https://api.x.com", **env)
         with mock.patch.dict(os.environ, base, clear=True):

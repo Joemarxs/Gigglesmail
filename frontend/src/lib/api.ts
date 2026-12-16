@@ -3,16 +3,31 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 const ACCESS = 'dearly:access';
 const REFRESH = 'dearly:refresh';
 
+// Some browsers (private mode, in-app browsers) refuse to store anything. Then sign-in lasts until the page closes instead of crashing.
+const memory: Record<string, string> = {};
+const store = {
+  get(key: string): string | null {
+    try { return localStorage.getItem(key); } catch { return memory[key] ?? null; }
+  },
+  set(key: string, value: string) {
+    try { localStorage.setItem(key, value); } catch { memory[key] = value; }
+  },
+  remove(key: string) {
+    try { localStorage.removeItem(key); } catch { /* nothing stored */ }
+    delete memory[key];
+  },
+};
+
 export const tokens = {
-  get access() { return localStorage.getItem(ACCESS); },
-  get refresh() { return localStorage.getItem(REFRESH); },
+  get access() { return store.get(ACCESS); },
+  get refresh() { return store.get(REFRESH); },
   set(access: string, refresh?: string) {
-    localStorage.setItem(ACCESS, access);
-    if (refresh) localStorage.setItem(REFRESH, refresh);
+    store.set(ACCESS, access);
+    if (refresh) store.set(REFRESH, refresh);
   },
   clear() {
-    localStorage.removeItem(ACCESS);
-    localStorage.removeItem(REFRESH);
+    store.remove(ACCESS);
+    store.remove(REFRESH);
   },
 };
 

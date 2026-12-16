@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AudioDock, useCardAudio } from '../shared/audio';
 import { RichText, isSafeUrl } from '../shared/RichText';
-import { FlowerDefs, FlowerShapes, type FlowerKind } from '../shared/flowers';
+import { FlowerDefs } from '../shared/flowers';
 import { ScenePlayer, type SceneDef } from '../shared/three/story/ScenePlayer';
 import { makeDoor, type DoorRig } from '../shared/three/objects/door';
 import { makeHall, makeLiving, makeKitchen, type RoomRig } from '../shared/three/objects/rooms';

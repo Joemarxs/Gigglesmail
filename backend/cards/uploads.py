@@ -56,7 +56,7 @@ def validate_upload(kind, upload):
         head = upload.read(16)
         upload.seek(0)
         if not _looks_like_audio(head):
-            raise serializers.ValidationError({"file": f"That file doesn't look like real audio. Try an mp3, m4a or wav."})
+            raise serializers.ValidationError({"file": "That file doesn't look like real audio. Try an mp3, m4a or wav."})
     if kind == MediaAsset.Kind.PHOTO:
         from PIL import Image, UnidentifiedImageError
         try:
