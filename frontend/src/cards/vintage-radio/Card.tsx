@@ -82,7 +82,7 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
   const live = useRef({ on, tune, vol }); live.current = { on, tune, vol };
   const tween = useRef<number>();
   const messages = (content.messages || []).filter(Boolean);
-  const sA = card.musicUrl ? bell(tune - POS_A) : 0, sB = card.voiceUrl ? bell(tune - POS_B) : 0;
+  const sA = card.hasMusic ? bell(tune - POS_A) : 0, sB = card.voiceUrl ? bell(tune - POS_B) : 0;
 
   const glideTo = (target: number) => {
     window.cancelAnimationFrame(tween.current ?? 0);
@@ -100,17 +100,20 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
       eng.current = { stat, music, voice };
     }
     eng.current.stat.resume(); eng.current.music?.play().catch(() => {});
+    if (card.isYoutube) card.start();   // a YouTube song needs its hidden player started by this tap
     setOn(true);
     // Switching on finds the song by itself: a moment of static, then the dial glides to your music (or your voice note)
-    if (card.musicUrl || card.voiceUrl) window.setTimeout(() => { if (live.current.on) glideTo(card.musicUrl ? POS_A : POS_B); }, 700);
-  }, [card.musicUrl, card.voiceUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (card.hasMusic || card.voiceUrl) window.setTimeout(() => { if (live.current.on) glideTo(card.hasMusic ? POS_A : POS_B); }, 700);
+  }, [card.musicUrl, card.voiceUrl, card.hasMusic, card.isYoutube]); // eslint-disable-line react-hooks/exhaustive-deps
   const powerOff = useCallback(() => { offAt.current = Date.now(); setOn(false); eng.current?.music?.pause(); eng.current?.voice?.pause(); eng.current?.stat.set(0); }, []);
   useEffect(() => () => { eng.current?.music?.pause(); eng.current?.voice?.pause(); eng.current?.stat.close(); eng.current = null; window.cancelAnimationFrame(tween.current ?? 0); }, []);
 
   // Everything you hear follows the dial and the volume knob.
+  const setLevel = card.setLevel;
   useEffect(() => {
     const e = eng.current; if (!e) return;
-    const a = card.musicUrl ? bell(tune - POS_A) : 0, b = card.voiceUrl ? bell(tune - POS_B) : 0, v = on ? vol : 0;
+    const a = card.hasMusic ? bell(tune - POS_A) : 0, b = card.voiceUrl ? bell(tune - POS_B) : 0, v = on ? vol : 0;
+    if (card.isYoutube) setLevel(clamp(v * a));
     if (e.music) { e.music.volume = clamp(v * a); if (on && e.music.paused) e.music.play().catch(() => {}); }
     if (e.voice) {
       e.voice.volume = clamp(v * b);
@@ -118,20 +121,23 @@ export default function VintageRadio({ content }: { content: VintageRadioContent
     }
     const off = 1 - Math.max(a, b);
     e.stat.set(on ? v * (0.03 + 0.5 * Math.pow(off, 1.3)) : 0);
-  }, [tune, vol, on, card.musicUrl, card.voiceUrl]);
+  }, [tune, vol, on, card.musicUrl, card.voiceUrl, card.hasMusic, card.isYoutube, setLevel]);
+
+  // a YouTube song stays silent until the radio is on and tuned to it
+  useEffect(() => { if (card.isYoutube) setLevel(0); }, [card.isYoutube, setLevel]);
 
   // The cloth of the speaker swells with the sound.
   useEffect(() => {
     let raf = 0, t = 0;
     const loop = () => {
       t += 0.05; const { on: o, tune: tu, vol: vo } = live.current;
-      const a = card.musicUrl ? bell(tu - POS_A) : 0, b = card.voiceUrl ? bell(tu - POS_B) : 0;
+      const a = card.hasMusic ? bell(tu - POS_A) : 0, b = card.voiceUrl ? bell(tu - POS_B) : 0;
       const sig = o ? vo * (0.4 + 0.6 * Math.abs(Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1))) * (a * 1 + b * 0.7) + vo * (1 - Math.max(a, b)) * 0.25 * Math.random() : 0;
       if (grille.current) grille.current.style.transform = `scale(${1 + sig * 0.022})`;
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
-  }, [card.musicUrl, card.voiceUrl]);
+  }, [card.hasMusic, card.voiceUrl]);
 
   // Notes arrive one after another once the radio is on.
   useEffect(() => {

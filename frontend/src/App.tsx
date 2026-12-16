@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './lib/auth';
@@ -48,8 +48,11 @@ function RouteMeta() {
 function ScrollManager() {
   const { pathname, search, hash } = useLocation();
   const type = useNavigationType();
+  const lastPath = useRef(pathname);
   useEffect(() => {
-    if (type === 'POP') return;
+    const samePage = lastPath.current === pathname;
+    lastPath.current = pathname;
+    if (type === 'POP' || (samePage && !hash)) return;   // a filter changing inside the same page keeps its scroll position
     if (hash) {
       const target = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (target) { target.scrollIntoView(); return; }

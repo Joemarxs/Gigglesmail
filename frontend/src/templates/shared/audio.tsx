@@ -27,12 +27,16 @@ interface CardAudioApi {
   setVolume: (v: number) => void;
   toggleMusic: () => void;
   playVoice: () => void;
+  /** True when the music is a YouTube link (there is no file to play yourself) */
+  isYoutube: boolean;
+  /** For cards that mix the music themselves (the radio): 0 pauses a YouTube song, anything above plays it at that share of the volume */
+  setLevel: (level: number) => void;
 }
 
 const noop = () => {};
 const CardAudioContext = createContext<CardAudioApi>({
   start: noop, started: false, hasMusic: false, hasVoice: false, musicUrl: null, voiceUrl: null, musicOn: false, voicePlaying: false,
-  volume: 60, icon: 'speaker', panelOpen: false, setPanelOpen: noop, setVolume: noop, toggleMusic: noop, playVoice: noop,
+  volume: 60, icon: 'speaker', panelOpen: false, setPanelOpen: noop, setVolume: noop, toggleMusic: noop, playVoice: noop, isYoutube: false, setLevel: noop,
 });
 
 export const useCardAudio = () => useContext(CardAudioContext);
@@ -85,6 +89,7 @@ export function CardAudioProvider({ musicUrl, youtube, volume: startVolume = 60,
   const ytRef = useRef<HTMLIFrameElement | null>(null);
   const timerRef = useRef<number>();
   const duckRef = useRef(1);
+  const levelRef = useRef(1);
   const [started, setStarted] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -99,7 +104,7 @@ export function CardAudioProvider({ musicUrl, youtube, volume: startVolume = 60,
     ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), 'https://www.youtube-nocookie.com');
   }, []);
   const applyVolume = useCallback((animateFile = false) => {
-    const v = (volRef.current / 100) * duckRef.current;
+    const v = (volRef.current / 100) * duckRef.current * levelRef.current;
     const a = musicRef.current;
     if (a) { if (animateFile) fade(a, v, 500); else a.volume = Math.min(1, Math.max(0, v)); }
     ytCommand('setVolume', [Math.round(v * 100)]);
@@ -183,6 +188,13 @@ export function CardAudioProvider({ musicUrl, youtube, volume: startVolume = 60,
     }
   }, [youtube, ytCommand]);
 
+  const setLevel = useCallback((level: number) => {
+    const next = Math.min(1, Math.max(0, level)), before = levelRef.current;
+    levelRef.current = next;
+    applyVolume();
+    if (youtube) { if (next === 0 && before > 0) ytCommand('pauseVideo'); else if (next > 0 && before === 0) ytCommand('playVideo'); }
+  }, [applyVolume, youtube, ytCommand]);
+
   const setVolume = useCallback((v: number) => setVolumeState(Math.min(100, Math.max(0, Math.round(v)))), []);
 
   const playVoice = useCallback(() => {
@@ -199,8 +211,8 @@ export function CardAudioProvider({ musicUrl, youtube, volume: startVolume = 60,
   const api = useMemo<CardAudioApi>(() => ({
     start, started, hasMusic: !!musicUrl || !!youtube, hasVoice: !!voiceUrl, musicUrl: musicUrl || null, voiceUrl: voiceUrl || null, musicOn, voicePlaying, volume,
     icon: (['speaker', 'cassette', 'note'].includes(icon) ? icon : 'speaker') as MusicIcon,
-    panelOpen, setPanelOpen, setVolume, toggleMusic, playVoice,
-  }), [start, started, musicUrl, youtube, voiceUrl, musicOn, voicePlaying, volume, icon, panelOpen, setVolume, toggleMusic, playVoice]);
+    panelOpen, setPanelOpen, setVolume, toggleMusic, playVoice, isYoutube: !!youtube, setLevel,
+  }), [start, started, musicUrl, youtube, voiceUrl, musicOn, voicePlaying, volume, icon, panelOpen, setVolume, toggleMusic, playVoice, setLevel]);
 
   return (
     <CardAudioContext.Provider value={api}>

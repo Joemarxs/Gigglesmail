@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Heart, Search, Shuffle } from 'lucide-react';
 import { useFavorites } from '../lib/favorites';
@@ -29,6 +29,13 @@ export default function DesignsPage() {
     if (list.length && !valid) setCat(list[Math.floor(Math.random() * list.length)].slug);
   }, [list.length, valid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('');
+  const barRef = useRef<HTMLDivElement>(null), rowRef = useRef<HTMLDivElement>(null);
+  /** After picking a category, bring the list of designs up under the category bar. */
+  const toResults = () => window.requestAnimationFrame(() => {
+    const bar = barRef.current, row = rowRef.current; if (!bar || !row) return;
+    const top = row.getBoundingClientRect().top + window.scrollY - (bar.getBoundingClientRect().bottom + 14);
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  });
   const { keys: favs } = useFavorites();
   const [onlyFav, setOnlyFav] = useState(false);
   const [sort, setSort] = useState<Sort>('new');
@@ -96,8 +103,8 @@ export default function DesignsPage() {
         </div>
       </div>
 
-      <div className="sticky top-[64px] z-30 py-3 bg-[#0A0F1E] border-y border-white/10 shadow-[0_8px_16px_-10px_rgba(0,0,0,.8)]">
-        <CategoryPills value={searching ? '' : wanted} onChange={(k) => { setQ(''); setOnlyFav(false); setCat(k); }} options={list.map((c) => ({ key: c.slug, label: c.name }))} />
+      <div ref={barRef} className="sticky top-[64px] z-30 py-3 bg-[#0A0F1E] border-y border-white/10 shadow-[0_8px_16px_-10px_rgba(0,0,0,.8)]">
+        <CategoryPills value={searching ? '' : wanted} onChange={(k) => { setQ(''); setOnlyFav(false); setCat(k); toResults(); }} options={list.map((c) => ({ key: c.slug, label: c.name }))} />
       </div>
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-20">
@@ -109,7 +116,7 @@ export default function DesignsPage() {
         {templates && templates.length > 0 && (
           <>
             <h2 className="sr-only">All card designs</h2>
-            <div className="flex items-center justify-between mb-6 text-sm text-white/70">
+            <div ref={rowRef} className="flex items-center justify-between mb-6 text-sm text-white/70">
               <span>{shown.length} {shown.length === 1 ? 'design' : 'designs'}</span>
               <label className="inline-flex items-center gap-2">Sort
                 <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 rounded-full border border-white/20 bg-[#141a2c] text-white px-3 text-sm">
