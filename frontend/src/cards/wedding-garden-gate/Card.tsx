@@ -332,8 +332,8 @@ export default function WeddingGardenGate({ content }: { content: Content }) {
 
       <canvas ref={petalsEl} aria-hidden className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 20 }} />
 
+      {lightbox !== null && <Lightbox key="lb" photos={(content.photos || []).filter((p) => isSafeUrl(p.url))} index={lightbox} setIndex={setLightbox} />}
       <AnimatePresence>
-        {lightbox !== null && <Lightbox key="lb" photos={(content.photos || []).filter((p) => isSafeUrl(p.url))} index={lightbox} setIndex={setLightbox} />}
         {cal && <CalendarSheet key="cal" ev={cal.ev} remind={cal.remind} tz={content.timezone || 'Africa/Nairobi'} onClose={() => setCal(null)} />}
       </AnimatePresence>
 
@@ -664,7 +664,7 @@ function Lightbox({ photos, index, setIndex }: { photos: { url: string; caption:
   const btn: React.CSSProperties = { width: 44, height: 44, background: 'rgba(250,246,236,.14)', color: '#FBF7EA', border: '1px solid rgba(250,246,236,.35)' };
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center justify-center" style={{ zIndex: 60, background: 'rgba(28,26,18,.93)' }}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={() => setIndex(null)}>
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} onClick={() => setIndex(null)}>
       <motion.img key={p.url} src={p.url} alt={p.caption || ''} draggable={false} className="select-none" onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: '94%', maxHeight: '78%', objectFit: 'contain', boxShadow: '0 20px 50px rgba(0,0,0,.6)', touchAction: 'pan-y' }}
         initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}
