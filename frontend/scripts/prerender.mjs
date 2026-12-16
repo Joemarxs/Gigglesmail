@@ -242,6 +242,12 @@ writeFileSync(join(dist, '_headers'), `# Written by scripts/prerender.mjs
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Strict-Transport-Security: max-age=31536000
 
+/index.html
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
