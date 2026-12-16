@@ -313,6 +313,20 @@ function Suite({ c, g, tab, tabs, setTab, guest, contentO, decorO, events, onCal
   const shadow = 'drop-shadow(0 14px 18px rgba(70,56,30,.34)) drop-shadow(0 2px 3px rgba(70,56,30,.28))';
   const tabIdx = tabs.findIndex((t) => t.id === tab);
   const go = (d: number) => setTab(tabs[(tabIdx + d + tabs.length) % tabs.length].id);
+  // which way the cards move: the same way as the tab that was chosen (or the swipe)
+  const dirRef = useRef(1), prevIdx = useRef(tabIdx);
+  if (prevIdx.current !== tabIdx) { dirRef.current = tabIdx > prevIdx.current ? 1 : -1; prevIdx.current = tabIdx; }
+  // swipe left or right on a card to turn to the next or previous one (not on the photo stack, which swipes its own photos)
+  const start = useRef<{ x: number; y: number; t: number } | null>(null);
+  const swipe = {
+    down: (e: React.PointerEvent) => { start.current = (e.target as HTMLElement).closest('[data-noswipe]') || !ready ? null : { x: e.clientX, y: e.clientY, t: Date.now() }; },
+    up: (e: React.PointerEvent) => {
+      const s0 = start.current; start.current = null; if (!s0 || tabs.length < 2) return;
+      const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - s0.t < 900) go(dx < 0 ? 1 : -1);
+    },
+    cancel: () => { start.current = null; },
+  };
   return (
     <div className="absolute inset-0">
       {/* the cards underneath, so it looks like a stack */}
@@ -320,9 +334,9 @@ function Suite({ c, g, tab, tabs, setTab, guest, contentO, decorO, events, onCal
         <img src={`${P}card.webp`} alt="" draggable={false} className={FILL} style={{ transform: 'rotate(-3.2deg) translate(-2.2%, 1.2%)', filter: `${shadow} brightness(.97)` }} />
         <img src={`${P}card.webp`} alt="" draggable={false} className={FILL} style={{ transform: 'rotate(2.4deg) translate(2%, 0.8%)', filter: `${shadow} brightness(.985)` }} />
       </motion.div>
-      <AnimatePresence initial={false}>
-        <motion.div key={tab} className="absolute inset-0"
-          initial={{ opacity: 0, y: 46, rotate: 1.6 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.5, ease: [0.25, 0.8, 0.3, 1] }}>
+      <AnimatePresence initial={false} custom={dirRef.current}>
+        <motion.div key={tab} custom={dirRef.current} className="absolute inset-0" variants={FACE} initial="enter" animate="show" exit="leave"
+          style={{ touchAction: 'pan-y' }} onPointerDown={swipe.down} onPointerUp={swipe.up} onPointerCancel={swipe.cancel}>
           <img src={`${P}card.webp`} alt="" draggable={false} className={FILL} style={{ filter: shadow }} />
           <motion.div className="absolute inset-0" style={{ opacity: ready ? 1 : contentO }}>
             {tab === 'invite' && <InviteFace c={c} u={g.u} cardW={g.cardW} guest={guest} canCal={!!events} onCal={() => onCal(events?.day)} />}
@@ -461,6 +475,11 @@ function useRatios(urls: string[]) {
 }
 
 const EXIT = { out: (d: number) => ({ opacity: 0, x: d * 280, rotate: d * 16, transition: { duration: 0.4 } }) };
+const FACE = {
+  enter: (d: number) => ({ opacity: 0, x: d * 70, rotate: d * 1.6 }),
+  show: { opacity: 1, x: 0, rotate: 0, transition: { duration: 0.5, ease: [0.25, 0.8, 0.3, 1] } },
+  leave: { opacity: 0, transition: { duration: 0.1 } },
+};
 const TILT = [-3, 2.5, -1.5, 3.2, -2.4, 1.6, -3.4, 2.1, -1.2, 2.8, -2, 1.4];
 
 function PhotosFace({ c, u, cardW, cardH, onPhoto }: { c: Content; u: number; cardW: number; cardH: number; onPhoto: (i: number) => void }) {
@@ -484,7 +503,7 @@ function PhotosFace({ c, u, cardW, cardH, onPhoto }: { c: Content; u: number; ca
   return (
     <div className="absolute" style={{ left: '11.5%', right: '11.5%', top: '15%', bottom: '15%' }}>
       <p className={`${SCRIPT} text-center`} style={{ fontSize: 40 * u, color: SAGE, lineHeight: 1.05 }}>Our Moments</p>
-      <div className="relative" style={{ height: `calc(100% - ${88 * u}px)`, marginTop: 6 * u }}>
+      <div data-noswipe className="relative" style={{ height: `calc(100% - ${88 * u}px)`, marginTop: 6 * u }}>
         <AnimatePresence custom={dir} initial={false}>
           {[Math.min(2, n - 1), Math.min(1, n - 1), 0].filter((k, j, a) => a.indexOf(k) === j).map((k) => {
             const { idx, p, f } = item(k);
