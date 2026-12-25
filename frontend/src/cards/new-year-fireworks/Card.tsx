@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AudioDock, useCardAudio } from '@/templates/shared/audio';
-import { RichText } from '@/templates/shared/RichText';
+import { RichText, isSafeUrl } from '@/templates/shared/RichText';
 
 /** Same names as the "key" of every field in card.json. */
 interface Content {
   recipient: string; sender: string; year: string; sealHint: string;
   heading: string; paragraphs: string[];
+  memoriesTitle: string; photos: { url: string; caption: string }[];
   wishesTitle: string; wishes: string[];
   closing: string; signature: string; ps: string;
 }
@@ -56,6 +57,7 @@ export default function NewYearFireworks({ content }: { content: Content }) {
   const [flash, setFlash] = useState(0);
   const [hero, setHero] = useState(false);
   const [letter, setLetter] = useState(false);
+  const [zoom, setZoom] = useState<{ url: string; caption: string } | null>(null);
   const [live, setLive] = useState<Live[]>([]);
   const reduced = useRef(false);
 
@@ -129,6 +131,7 @@ export default function NewYearFireworks({ content }: { content: Content }) {
   const Lw = Math.min(w * 0.92, 520);
   const fs = Math.max(15.5, Math.min(19, Lw / 24));
   const paragraphs = (content.paragraphs || []).filter(Boolean);
+  const photos = (content.photos || []).filter((p) => isSafeUrl(p.url));
   const wishes = (content.wishes || []).filter(Boolean);
   const yearText = content.year || '';
   const mouthX = w / 2;
@@ -199,6 +202,21 @@ export default function NewYearFireworks({ content }: { content: Content }) {
             {paragraphs.map((p, i) => (
               <p key={i} className="font-['Cormorant_Garamond'] font-medium" style={{ fontSize: fs * 1.12, lineHeight: 1.5, marginTop: i === 0 ? fs * 0.8 : fs * 0.75 }}><RichText text={p} strongClassName="font-bold" /></p>
             ))}
+            {photos.length > 0 && (
+              <div style={{ marginTop: fs * 1.4 }}>
+                {content.memoriesTitle && <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 1.9, color: '#7a5a14' }}>{content.memoriesTitle}</p>}
+                <div className="flex flex-col" style={{ marginTop: fs * 0.8, gap: fs * 1.1 }}>
+                  {photos.map((p, i) => (
+                    <motion.button key={i} type="button" onClick={() => setZoom(p)} aria-label={p.caption ? `Open photo: ${p.caption}` : `Open photo ${i + 1}`}
+                      className="relative block text-left bg-[#fffdf7]" initial={{ opacity: 0, y: 24, rotate: 0 }} whileInView={{ opacity: 1, y: 0, rotate: i % 2 ? 2.4 : -2.4 }} viewport={{ once: true, margin: '-40px', root: scroller }} transition={{ duration: 0.7 }}
+                      style={{ width: '82%', alignSelf: i % 2 ? 'flex-end' : 'flex-start', padding: `${fs * 0.55}px ${fs * 0.55}px ${p.caption ? fs * 2.3 : fs * 0.55}px`, boxShadow: '0 8px 18px rgba(60,40,10,.28)' }}>
+                      <img src={p.url} alt={p.caption || `Memory ${i + 1}`} draggable={false} className="block w-full object-cover bg-[#eadfce]" style={{ aspectRatio: '1 / 1' }} />
+                      {p.caption && <span className="absolute left-3 right-3 font-hand truncate" style={{ bottom: fs * 0.5, fontSize: fs * 1.25, color: '#4a4f6e' }}>{p.caption}</span>}
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            )}
             {wishes.length > 0 && (
               <div style={{ marginTop: fs * 1.3 }}>
                 <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 1.9, color: '#7a5a14' }}>{content.wishesTitle}</p>
@@ -218,6 +236,14 @@ export default function NewYearFireworks({ content }: { content: Content }) {
           </motion.div>
         </div>
       </div>
+
+      {zoom && (
+        <motion.div className="absolute inset-0 flex flex-col items-center justify-center p-5" style={{ zIndex: 30, background: 'rgba(3,6,18,.88)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => setZoom(null)}>
+          <button type="button" aria-label="Close the photo" onClick={() => setZoom(null)} className="absolute w-11 h-11 rounded-full text-2xl leading-none flex items-center justify-center" style={{ top: 12, right: 12, background: 'rgba(251,233,198,.95)', color: '#7a5a14' }}>&times;</button>
+          <img src={zoom.url} alt={zoom.caption || 'Memory'} draggable={false} style={{ maxWidth: '100%', maxHeight: '82%', objectFit: 'contain', boxShadow: '0 20px 50px rgba(0,0,0,.6)', border: '8px solid #fffdf7', borderBottomWidth: zoom.caption ? 8 : 8 }} />
+          {zoom.caption && <p className="font-hand mt-4 text-center" style={{ fontSize: 24, color: '#F6E3B4' }}>{zoom.caption}</p>}
+        </motion.div>
+      )}
 
       <AudioDock variant="gold" />
     </div>

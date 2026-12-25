@@ -6,9 +6,9 @@
   "paper": "#0B1433",
   "sortOrder": 8,
   "isNew": true,
-  "supportsPhotos": false,
+  "supportsPhotos": true,
   "tagline": "A midnight-blue envelope that opens and sends fireworks into the night sky.",
-  "description": "A navy envelope sealed with gold wax rests on a table under the night sky. Tap the seal, it cracks, golden light spills out and rockets shoot up and burst into gold, red, blue, green and pink fireworks. Then Happy New Year lights up the sky and a gold-bordered letter with your wishes for the year rises into view.",
+  "description": "A navy envelope sealed with gold wax rests on a table under the night sky. Tap the seal, it cracks, golden light spills out and rockets shoot up and burst into gold, red, blue, green and pink fireworks. Then Happy New Year lights up the sky and a gold-bordered letter rises into view with your message, your photo memories as little prints, and your wishes for the year.",
   "objectInk": "#F6E3B4",
   "opensWith": "tapping the gold wax seal",
   "sections": [
@@ -61,6 +61,24 @@
           "max": 4,
           "rows": 4,
           "help": "$markup"
+        }
+      ]
+    },
+    {
+      "title": "Memories",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "memoriesTitle",
+          "label": "Title above the photos",
+          "max": 50
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "Memories from the year",
+          "max": 6,
+          "help": "Optional. They appear as little prints on the letter, and tapping one opens it big. Add a short caption under each. Hidden when empty."
         }
       ]
     },
@@ -127,6 +145,17 @@
     ],
     "closing": "Here's to us, and to everything ahead,",
     "signature": "Wanjiru",
-    "ps": "P.S. The first dinner of the year is on me."
+    "ps": "P.S. The first dinner of the year is on me.",
+    "memoriesTitle": "A few of my favourite moments",
+    "photos": [
+      {
+        "url": "/pack/new-year-fireworks/demo1.webp",
+        "caption": "Where it all began"
+      },
+      {
+        "url": "/pack/new-year-fireworks/demo2.webp",
+        "caption": "The night the sky lit up"
+      }
+    ]
   }
 }
