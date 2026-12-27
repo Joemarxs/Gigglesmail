@@ -106,25 +106,25 @@ export default function TimeTurner({ content }: { content: Content }) {
   // ---- Layout ----
   const { w, h } = size;
   const land = w / h > 1.15;
-  const k = land ? Math.min((h * 0.84) / WP.h, (w * 0.4) / WP.w) : Math.min((h * 0.56) / WP.h, (w * 0.86) / WP.w, 0.7);
+  const k = land ? Math.min((h * 0.84) / WP.h, (w * 0.4) / WP.w) : Math.min((h * 0.47) / WP.h, (w * 0.8) / WP.w, 0.62);
   const Ww = WP.w * k, Hw = WP.h * k;
   const wx = land ? w * 0.3 : w / 2;
   const colX = land ? w * 0.7 : w / 2;
   const wl = wx - Ww / 2;
   const dialX = wl + WP.cx * k, dialY = WP.cy * k;
-  const heroW = land ? Math.min(w * 0.27, h * 0.45) : Math.min(w * 0.62, h * 0.32);
+  const heroW = land ? Math.min(w * 0.27, h * 0.45) : Math.min(w * 0.5, h * 0.235);
   const heroH = heroW * 1.15;
-  const heroCx = colX, heroCy = land ? h * 0.5 : h * 0.4;
-  const S = land ? Math.min(w * 0.07, h * 0.13) : Math.min(w * 0.19, h * 0.1);
+  const heroCx = colX, heroCy = land ? h * 0.5 : h * 0.745;
+  const S = land ? Math.min(w * 0.07, h * 0.13) : Math.min(w * 0.17, h * 0.085);
   const sH = S * 1.15;
-  const laneY = h * 0.9;
+  const laneY = land ? h * 0.9 : h * 0.945;
   const laneX0 = land ? w * 0.5 : S / 2 + 10;
   const gap = S * 1.12;
-  const readY = land ? h * 0.15 : Hw + h * 0.045;
-  const monthFS = land ? clamp(h * 0.07, 36, 64) : clamp(w * 0.1, 30, 50);
-  const cardH = land ? h * 0.5 : Math.min(h * 0.4, (w * 0.62) / (CARD.w / CARD.h));
+  const readY = land ? h * 0.15 : Hw + h * 0.012;
+  const monthFS = land ? clamp(h * 0.07, 36, 64) : clamp(w * 0.085, 28, 44);
+  const cardH = land ? h * 0.5 : Math.min(h * 0.32, (w * 0.62) / (CARD.w / CARD.h));
   const cardW = cardH * (CARD.w / CARD.h);
-  const cardCx = colX, cardCy = land ? h * 0.48 : h * 0.42;
+  const cardCx = colX, cardCy = land ? h * 0.48 : h * 0.66;
   const Sw = Math.min(w * 0.96, 520);
   const fs = clamp(Sw * 0.72 / 22, 15.5, 19);
 
@@ -211,7 +211,7 @@ export default function TimeTurner({ content }: { content: Content }) {
   useEffect(() => {
     if (stage !== 'spin') return;
     const iv = window.setInterval(() => {
-      const list = memsRef.current; if (!list.length || heroRef.current !== null || Math.abs(T.getVelocity()) < 0.6) return;
+      const list = memsRef.current; if (!list.length || Math.abs(T.getVelocity()) < 0.5) return;
       const L = lay.current, a = Math.random() * Math.PI * 2, dist = Math.max(L.w, L.h) * (0.55 + Math.random() * 0.3);
       const gh = { id: ++idc.current, url: list[Math.floor(Math.random() * list.length)].url, dx: Math.cos(a) * dist, dy: Math.sin(a) * dist, rot: (Math.random() - 0.5) * 70, s: 1.4 + Math.random() * 1.2 };
       setGhosts((g) => [...g.slice(-7), gh]);
@@ -256,30 +256,51 @@ export default function TimeTurner({ content }: { content: Content }) {
     setStage('spin'); jingle(5, 0.06);
     const L = lay.current;
     flash(L.dialX, L.dialY, L.Ww * 1.2);
-    const list = memsRef.current;
-    const span = Math.max(1, m0 - mEnd);
-    const perMonth = Math.min(clamp(520 - list.length * 38, 130, 450), 6500 / span);
-    const hold = clamp(1500 - list.length * 100, 650, 1400);
-    // the groups of memories that share a month
-    const groups: Mem[][] = [];
-    list.forEach((m) => { const g = groups[groups.length - 1]; if (g && g[0].idx === m.idx) g.push(m); else groups.push([m]); });
-
-    ctl.current = animate(T, m0 + 0.4, { duration: 0.45, ease: 'easeOut' });
-    await ctl.current; if (!alive()) return;
-    if (!groups.length) { ctl.current = animate(T, m0 - 5, { duration: 2.2, ease: [0.4, 0, 0.2, 1] }); await ctl.current; if (!alive()) return; }
-    for (let gi = 0; gi < groups.length; gi++) {
-      const g = groups[gi];
-      const dist = Math.max(0.2, T.get() - g[0].idx);
-      ctl.current = animate(T, g[0].idx, { duration: Math.max(0.32, (dist * perMonth) / 1000), ease: gi === 0 ? [0.5, 0, 0.2, 1] : [0.35, 0, 0.25, 1] });
-      await ctl.current; if (!alive()) return;
-      for (const m of g) {
-        setHero(m.i); setBg(m.url); jingle(3, 0.05); buzz(8);
-        flash(heroCx, heroCy, heroW * 1.7);
-        await wait(hold); if (!alive()) return;
-        setLane((l) => [...l, m.i]); setHero(null); jingle(2, 0.04);
-        await wait(110); if (!alive()) return;
-      }
+    const list = memsRef.current, N = list.length;
+    const base = clamp(2300 - 110 * N, 1300, 2100) / 1000;
+    // One unbroken run: the clock reaches each memory's month at the moment that memory appears, and never stops in between
+    const ts: number[] = [0], vs: number[] = [m0], R: number[] = [];
+    if (!N) { ts.push(3.6); vs.push(m0 - 5); }
+    else {
+      list.forEach((m, j) => {
+        const prevT = vs[vs.length - 1];
+        const target = Math.min(m.idx - 0.4, j ? prevT - 0.15 : m0 - 0.2);
+        const t = ts[ts.length - 1] + (j ? base : 1.1) + Math.min(prevT - target, 8) * 0.07;
+        ts.push(t); vs.push(target); R.push(t);
+      });
+      ts.push(R[N - 1] + base * 0.9 + 1.4); vs.push(vs[vs.length - 1] - 0.09);
     }
+    const total = ts[ts.length - 1];
+    const sv = vs.map((v) => m0 - v);
+    const dd = sv.slice(1).map((v, i) => (v - sv[i]) / (ts[i + 1] - ts[i]));
+    const mt = sv.map((_, i) => (i === 0 || i === sv.length - 1 ? 0 : dd[i - 1] * dd[i] <= 0 ? 0 : 2 / (1 / dd[i - 1] + 1 / dd[i])));
+    const at = (t: number) => {
+      let i = 0; while (i < ts.length - 2 && t > ts[i + 1]) i++;
+      const hh = ts[i + 1] - ts[i], u = clamp((t - ts[i]) / hh, 0, 1), u2 = u * u, u3 = u2 * u;
+      const sVal = (2 * u3 - 3 * u2 + 1) * sv[i] + (u3 - 2 * u2 + u) * hh * mt[i] + (-2 * u3 + 3 * u2) * sv[i + 1] + (u3 - u2) * hh * mt[i + 1];
+      return m0 - sVal;
+    };
+    const hold = base * 0.86;
+    let ei = 0, hi = 0;
+    await new Promise<void>((res) => {
+      ctl.current = animate(0, total, {
+        duration: total, ease: 'linear',
+        onUpdate: (t) => {
+          if (!alive()) return;
+          T.set(at(t));
+          while (ei < N && t >= R[ei]) {
+            const m = list[ei++];
+            setHero(m.i); setBg(m.url); jingle(3, 0.05); buzz(8); flash(heroCx, heroCy, heroW * 1.7);
+          }
+          while (hi < ei && t >= R[hi] + hold) {
+            const m = list[hi++];
+            setLane((l) => [...l, m.i]); setHero((cur) => (cur === m.i ? null : cur)); jingle(2, 0.04);
+          }
+        },
+        onComplete: () => res(),
+      });
+    });
+    if (!alive()) return;
     // the last month: the hands settle and the watch rings
     setStage('done'); bell(); jingle(8, 0.07); buzz([30, 40, 30, 40, 80]);
     flash(L.dialX, L.dialY, L.Ww * 1.7);
@@ -312,7 +333,7 @@ export default function TimeTurner({ content }: { content: Content }) {
   const wishes = (content.wishes || []).filter(Boolean);
   const chrono = [...mems].reverse();
   const heroMem = hero !== null ? mems.find((m) => m.i === hero) : undefined;
-  const dim = hero !== null ? 0.5 : stage === 'note' ? 0.55 : 1;
+  const dim = stage === 'note' ? 0.55 : 1;
   const hand = (kind: 'hour' | 'min' | 'sec', rot: MotionValue<number>) => {
     const H = HANDS[kind], sw = k / HS;
     return (
