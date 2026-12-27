@@ -1,0 +1,161 @@
+{
+  "name": "Almost Midnight",
+  "category": "new-year",
+  "price": 600,
+  "accent": "#C9A24B",
+  "paper": "#14100F",
+  "sortOrder": 10,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "Turn the clock to midnight yourself and wake a sleeping kitten into a sky of fireworks.",
+  "description": "A cosy mantel at 11:15 on New Year's Eve: a brass clock, glowing fairy lights, snow in the window and a tiny kitten in a party hat fast asleep. There is no button. The reader turns the clock's minute hand with their finger, the lights glow brighter and distant fireworks start, and at the stroke of midnight the bell rings, the kitten wakes with a hop, confetti and fireworks fill the window and the greeting lights up. Then a gold-bordered letter rises with your message, photo memories and wishes.",
+  "objectInk": "#FFE9B8",
+  "opensWith": "turning the clock's minute hand to midnight",
+  "sections": [
+    {
+      "title": "Who is it for?",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Their name",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "year",
+          "label": "The new year",
+          "max": 4,
+          "help": "Shown big in the sky after midnight strikes, like 2027."
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint under the clock",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The greeting",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "heading",
+          "label": "Big greeting",
+          "max": 30
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Your message",
+          "itemLabel": "Paragraph",
+          "max": 4,
+          "rows": 4,
+          "help": "$markup"
+        }
+      ]
+    },
+    {
+      "title": "Memories",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "memoriesTitle",
+          "label": "Title above the photos",
+          "max": 50
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "Memories from the year",
+          "max": 6,
+          "help": "Optional. They appear as little prints on the letter, and tapping one opens it big. Add a short caption under each. Hidden when empty."
+        }
+      ]
+    },
+    {
+      "title": "Wishes for the year",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "wishesTitle",
+          "label": "Title",
+          "max": 50
+        },
+        {
+          "kind": "textList",
+          "key": "wishes",
+          "label": "Wishes",
+          "itemLabel": "Wish",
+          "max": 6,
+          "rows": 2,
+          "help": "One short wish per line. Up to 6."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing words",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 160
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "year": "2027",
+    "sealHint": "turn the minute hand clockwise to midnight",
+    "heading": "Happy New Year",
+    "paragraphs": [
+      "Another year, and I am still so glad you are in mine. Thank you for the laughter, the late-night calls and for always being **exactly** who you are.",
+      "I wrote this to start the year the way I want to spend it: telling you how much you matter to me."
+    ],
+    "wishesTitle": "My wishes for you in 2027",
+    "wishes": [
+      "Mornings that start slowly and end with laughter",
+      "Good news that arrives before you ask for it",
+      "Rest you never have to apologise for",
+      "Every plan you whisper to yourself coming true"
+    ],
+    "closing": "Here's to us, and to everything ahead,",
+    "signature": "Wanjiru",
+    "ps": "P.S. The first dinner of the year is on me.",
+    "memoriesTitle": "A few of my favourite moments",
+    "photos": [
+      {
+        "url": "/pack/new-year-midnight/demo1.webp",
+        "caption": "Our cosiest night"
+      },
+      {
+        "url": "/pack/new-year-midnight/demo2.webp",
+        "caption": "Wide-eyed and wishing"
+      }
+    ]
+  }
+}
