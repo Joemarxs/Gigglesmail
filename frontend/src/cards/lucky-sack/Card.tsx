@@ -26,9 +26,10 @@ const POSE = {
   toss: { w: 574, h: 653 },
 };
 const WIN = { cx: 0.506, cy: 0.5248, w: 0.3041, h: 0.306, ang: -4.708 };   // the white window of the polaroid the cat holds
+const SCROLL = { rodAspect: 125 / 1073, rolledAspect: 327 / 1300 };
 const GOLD = 'linear-gradient(180deg,#fff3c4 0%,#f6d27a 45%,#d9a13a 100%)';
 
-type Stage = 'walk' | 'closed' | 'open' | 'look' | 'peek' | 'dive' | 'hold' | 'toss' | 'after';
+type Stage = 'walk' | 'closed' | 'open' | 'look' | 'peek' | 'dive' | 'hold' | 'toss' | 'scroll' | 'read';
 type Kind = 'gold' | 'pink';
 interface Ev { t: number; k: Kind; x: number; y: number; s: number; d?: number }
 interface Conf { k: 'c_gold' | 'c_hearts'; s: number; drift: number; ox: number; oy: number }
@@ -102,6 +103,7 @@ export default function LuckySack({ content }: { content: Content }) {
   const carryW = 0.8 * u, carryH = carryW * POSE.carry.h / POSE.carry.w;
   const holdW = 0.95 * u, holdH = holdW * POSE.hold.h / POSE.hold.w, holdL = w / 2 - holdW / 2, holdT = ground + 8 - holdH;
   const tossW = 0.95 * u, tossH = tossW * POSE.toss.h / POSE.toss.w;
+  const rollW = Math.min(w * 0.9, u * 0.95), rollH = rollW * SCROLL.rolledAspect;
   const mouthY = lay('open').top + lay('open').height * 0.13;
 
   // ---- Small sounds made in the browser ----
@@ -167,12 +169,16 @@ export default function LuckySack({ content }: { content: Content }) {
     later(() => confetti({ k: 'c_gold', s: 2.2, drift: 0.2, ox: cx, oy: cy }), 700);
     later(() => confetti({ k: 'c_hearts', s: 2.6, drift: 0.26, ox: cx, oy: cy }), 1300);
     later(() => setHero(true), 1500);
-    later(() => { setStage('after'); confetti({ k: 'c_gold', s: 2.8, drift: 0.22, ox: cx, oy: h * 0.5 }); }, 2800);
-    later(() => setLetter(true), 5400);
-    later(() => {
-      const el = scroller.current;
-      if (el && !touched.current) el.scrollTo({ top: Math.round(el.clientHeight * 0.86), behavior: 'smooth' });
-    }, 8600);
+    later(() => { setStage('scroll'); busy.current = false; jingle(5, 0.07); buzz(25); burst(ax, mouthY, u * 0.8); }, 2800);
+  };
+
+  const unwrap = () => {
+    if (stageRef.current !== 'scroll') return;
+    setStage('read'); ensureAudio(); jingle(6, 0.06); buzz([15, 25, 15]);
+    burst(w / 2, h * 0.5, u * 0.9);
+    later(() => setLetter(true), 350);
+    later(() => scroller.current?.scrollTo({ top: Math.round(h * 0.84), behavior: 'smooth' }), 900);
+    later(() => scroller.current?.scrollTo({ top: Math.round(h * 0.84), behavior: 'smooth' }), 1900);
   };
 
   const flyAway = () => {
@@ -213,12 +219,13 @@ export default function LuckySack({ content }: { content: Content }) {
     if (s === 'closed') openSack();
     else if (s === 'peek') getMemory();
     else if (s === 'hold') flyAway();
+    else if (s === 'scroll') unwrap();
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } };
 
   // Fireworks keep going in the window while the sky is on screen
   useEffect(() => {
-    if (stage !== 'after' || !letter) return;
+    if (stage !== 'scroll' && stage !== 'read') return;
     let k = 0;
     const id = window.setInterval(() => {
       const el = scroller.current;
@@ -227,25 +234,26 @@ export default function LuckySack({ content }: { content: Content }) {
       launch({ t: 0, k: kind, x: 0.18 + ((k * 37) % 64) / 100, y: 0.12 + ((k * 23) % 24) / 100, s: 0.55 + ((k * 13) % 20) / 100, d: 0.01 });
     }, 2800);
     return () => window.clearInterval(id);
-  }, [stage, letter, launch]);
+  }, [stage, launch]);
 
   // ---- Words ----
   const name = content.recipient || 'you';
-  const interactive = stage === 'closed' || stage === 'peek' || stage === 'hold';
+  const interactive = stage === 'closed' || stage === 'peek' || stage === 'hold' || stage === 'scroll';
   let title = '';
   if (stage === 'walk') title = `somebody has a delivery for you, ${name}`;
   else if (stage === 'closed') title = content.sealHint || 'tap the sack to open it';
   else if (stage === 'open' || stage === 'look') title = 'what is in there?';
   else if (stage === 'peek') title = round === 0 ? 'found something!' : 'and another one…';
   else if (stage === 'dive') title = 'rummaging…';
+  else if (stage === 'scroll') title = '';
   else if (stage === 'hold') title = photos[round]?.caption || 'a memory for you';
   const hs = Math.min(w, h * 0.62);
-  const Lw = Math.min(w * 0.92, 520);
-  const fs = Math.max(15.5, Math.min(19, Lw / 24));
+  const Sw = Math.min(w * 0.98, 560);
+  const fs = Math.max(15.5, Math.min(19, Sw * 0.72 / 22));
   const paragraphs = (content.paragraphs || []).filter(Boolean);
   const wishes = (content.wishes || []).filter(Boolean);
   const yearText = content.year || '';
-  const aria = stage === 'closed' ? 'Tap the sack to open it' : stage === 'peek' ? 'Skip ahead to the next memory' : stage === 'hold' ? 'Skip ahead' : 'Lucky sack card';
+  const aria = stage === 'closed' ? 'Tap the sack to open it' : stage === 'peek' ? 'Skip ahead to the next memory' : stage === 'hold' ? 'Skip ahead' : stage === 'scroll' ? 'Tap to unwrap the scroll' : 'Lucky sack card';
 
   const show = (s: Stage) => stage === s;
   const pl = (k: 'closed' | 'open' | 'look' | 'peek' | 'dive') => lay(k);
@@ -256,7 +264,7 @@ export default function LuckySack({ content }: { content: Content }) {
       <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, rgba(6,4,2,.45) 0%, rgba(6,4,2,.05) 38%, rgba(0,0,0,0) 60%), radial-gradient(ellipse at 50% 72%, rgba(0,0,0,0) 50%, rgba(3,2,1,.5) 100%)' }} />
       <motion.img src={`${P}sparkle.webp`} alt="" draggable={false} aria-hidden className="absolute pointer-events-none"
         style={{ left: 0, top: -h * 0.04, width: Math.max(w, h * 1.78), height: h * 1.08, maxWidth: 'none', objectFit: 'cover', mixBlendMode: 'screen', zIndex: 1 }}
-        initial={false} animate={{ opacity: stage === 'after' || stage === 'toss' ? 0.85 : 0.3, y: [0, -h * 0.03, 0] }} transition={{ opacity: { duration: 0.6 }, y: { duration: 14, repeat: Infinity, ease: 'easeInOut' } }} />
+        initial={false} animate={{ opacity: stage === 'scroll' || stage === 'read' || stage === 'toss' ? 0.85 : 0.3, y: [0, -h * 0.03, 0] }} transition={{ opacity: { duration: 0.6 }, y: { duration: 14, repeat: Infinity, ease: 'easeInOut' } }} />
 
       {/* What is happening, in a few words */}
       <motion.div key={title} className="absolute left-0 right-0 text-center pointer-events-none px-6" style={{ top: Math.max(14, h * 0.06), zIndex: 3 }}
@@ -292,8 +300,8 @@ export default function LuckySack({ content }: { content: Content }) {
       {/* 2. The sack lands, is opened, and the cat looks in */}
       <Pose name="closed" box={pl('closed')} on={show('closed')} z={4}
         animate={show('closed') ? { opacity: 1, y: 0, scaleY: 1, rotate: 0 } : { opacity: 0 }} key={`c${bump}`} pulse={show('closed')} drop />
-      <Pose name="open" box={pl('open')} on={show('open') || show('after')} z={4}
-        animate={show('open') ? { opacity: 1, scale: [1, 1.04, 1] } : show('after') ? { opacity: 1 } : { opacity: 0 }} />
+      <Pose name="open" box={pl('open')} on={show('open') || show('scroll') || show('read')} z={4}
+        animate={show('open') ? { opacity: 1, scale: [1, 1.04, 1] } : show('scroll') || show('read') ? { opacity: 1 } : { opacity: 0 }} />
       <Pose name="look" box={pl('look')} on={show('look')} z={5} animate={show('look') ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }} />
       <Pose name="peek" box={pl('peek')} on={show('peek')} z={5} animate={show('peek') ? { opacity: 1, y: [0, -3, 0] } : { opacity: 0 }} bob />
       <Pose name="dive" box={pl('dive')} on={show('dive')} z={5} animate={show('dive') ? { opacity: 1, rotate: [-3, 3, -3, 3, 0] } : { opacity: 0 }} wobble />
@@ -333,6 +341,24 @@ export default function LuckySack({ content }: { content: Content }) {
         );
       })}
 
+      {/* The rolled cloth scroll comes out of the sack */}
+      {(show('scroll') || show('read')) && (
+        <motion.div className="absolute pointer-events-none" style={{ left: w / 2 - rollW / 2, top: h * 0.5 - rollH / 2, width: rollW, height: rollH, zIndex: 6 }}
+          initial={{ x: ax - w / 2, y: mouthY - h * 0.5, scale: 0.25, rotate: -40, opacity: 0 }}
+          animate={show('scroll') ? { x: 0, y: 0, scale: 1, rotate: -4, opacity: 1 } : { x: 0, y: -h * 0.06, scale: 1.15, rotate: 0, opacity: 0 }}
+          transition={show('scroll') ? { type: 'spring', stiffness: 90, damping: 11, mass: 1 } : { duration: 0.35 }}>
+          <motion.img src={`${P}scroll_rolled.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full" style={{ filter: 'drop-shadow(0 10px 14px rgba(0,0,0,.55))' }}
+            animate={show('scroll') ? { y: [0, -8, 0], rotate: [-1.5, 1.5, -1.5] } : {}} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
+        </motion.div>
+      )}
+
+      {show('scroll') && (
+        <motion.p className="absolute left-0 right-0 text-center font-nunito font-bold pointer-events-none" style={{ top: h * 0.5 + rollH / 2 + 18, zIndex: 6 }}
+          initial={{ opacity: 0 }} animate={{ opacity: 1, y: [0, -4, 0] }} transition={{ opacity: { delay: 1.1, duration: 0.4 }, y: { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } }}>
+          <span className="rounded-full" style={{ fontSize: 15, color: '#FFF4DC', background: 'rgba(18,10,4,.65)', padding: '5px 16px' }}>a letter for you, tap to unwrap</span>
+        </motion.p>
+      )}
+
       {/* Tap anywhere */}
       {interactive && (
         <div role="button" tabIndex={0} aria-label={aria} onClick={onTap} onKeyDown={onKey}
@@ -350,46 +376,53 @@ export default function LuckySack({ content }: { content: Content }) {
           </motion.div>
         </div>
 
-        <div className="flex justify-center" style={{ padding: '0 0 56px' }}>
-          <motion.div initial={false} animate={letter ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }}
-            style={{ width: Lw, minHeight: Lw * 1.5, backgroundImage: `url(${P}paper.webp)`, backgroundSize: '100% 100%', boxShadow: '0 20px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.25)', padding: `${Lw * 0.15}px ${Lw * 0.14}px ${Lw * 0.13}px`, color: '#1d2547', textAlign: 'left' }}>
-            <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 2.3, color: '#7a5a14' }}>Dear {content.recipient || 'friend'},</p>
-            <Postcard src={`${P}banner_top.webp`} tilt={-1.6} fs={fs} on={letter} delay={0.35} />
-            {paragraphs.map((x, i) => (
-              <p key={i} className="font-['Cormorant_Garamond'] font-medium" style={{ fontSize: fs * 1.12, lineHeight: 1.5, marginTop: i === 0 ? fs * 1.1 : fs * 0.75 }}><RichText text={x} strongClassName="font-bold" /></p>
-            ))}
-            {photos.length > 0 && (
-              <div style={{ marginTop: fs * 1.4 }}>
-                {content.memoriesTitle && <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 1.9, color: '#7a5a14' }}>{content.memoriesTitle}</p>}
-                <div className="flex flex-col" style={{ marginTop: fs * 0.8, gap: fs * 1.1 }}>
-                  {photos.map((ph, i) => (
-                    <motion.button key={i} type="button" onClick={() => setZoom(ph)} aria-label={ph.caption ? `Open photo: ${ph.caption}` : `Open photo ${i + 1}`}
-                      className="relative block text-left bg-[#fffdf7]" initial={false} animate={letter ? { opacity: 1, y: 0, rotate: i % 2 ? 2.4 : -2.4 } : { opacity: 0, y: 24, rotate: 0 }} transition={{ duration: 0.7, delay: letter ? 0.5 + i * 0.15 : 0 }}
-                      style={{ width: '82%', alignSelf: i % 2 ? 'flex-end' : 'flex-start', padding: `${fs * 0.55}px ${fs * 0.55}px ${ph.caption ? fs * 2.3 : fs * 0.55}px`, boxShadow: '0 8px 18px rgba(60,40,10,.28)' }}>
-                      <img src={ph.url} alt={ph.caption || `Memory ${i + 1}`} draggable={false} className="block w-full object-cover bg-[#eadfce]" style={{ aspectRatio: '1 / 1' }} />
-                      {ph.caption && <span className="absolute left-3 right-3 font-hand truncate" style={{ bottom: fs * 0.5, fontSize: fs * 1.25, color: '#4a4f6e' }}>{ph.caption}</span>}
-                    </motion.button>
-                  ))}
-                </div>
+        <div className="flex justify-center" style={{ padding: '0 0 48px' }}>
+          <motion.div initial={false} animate={letter ? { opacity: 1 } : { opacity: 0 }} transition={{ duration: 0.3 }} style={{ width: Sw, filter: 'drop-shadow(0 18px 26px rgba(0,0,0,.55))' }}>
+            <img src={`${P}scroll_top.webp`} alt="" draggable={false} className="block w-full relative" style={{ zIndex: 2, maxWidth: 'none' }} />
+            <motion.div initial={false} animate={letter ? { height: 'auto' } : { height: 0 }} transition={{ duration: 2.2, ease: [0.3, 0.1, 0.25, 1] }}
+              style={{ overflow: 'hidden', marginTop: -Sw * SCROLL.rodAspect * 0.04, marginBottom: -Sw * SCROLL.rodAspect * 0.04, backgroundImage: `url(${P}cloth_tile.webp)`, backgroundSize: '100% auto', backgroundRepeat: 'repeat-y' }}>
+              <div style={{ padding: `${Sw * 0.07}px ${Sw * 0.14}px ${Sw * 0.08}px`, color: '#3a2714', textAlign: 'left', minHeight: Sw * 0.9 }}>
+<p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 2.3, color: '#6b4a17' }}>Dear {content.recipient || 'friend'},</p>
+                <Postcard src={`${P}banner_top.webp`} tilt={-1.6} fs={fs} on={letter} delay={0.35} />
+                {paragraphs.map((x, i) => (
+                  <p key={i} className="font-['Cormorant_Garamond'] font-medium" style={{ fontSize: fs * 1.12, lineHeight: 1.5, marginTop: i === 0 ? fs * 1.1 : fs * 0.75 }}><RichText text={x} strongClassName="font-bold" /></p>
+                ))}
+                {photos.length > 0 && (
+                  <div style={{ marginTop: fs * 1.4 }}>
+                    {content.memoriesTitle && <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 1.9, color: '#6b4a17' }}>{content.memoriesTitle}</p>}
+                    <div className="flex flex-col" style={{ marginTop: fs * 0.8, gap: fs * 1.1 }}>
+                      {photos.map((ph, i) => (
+                        <motion.button key={i} type="button" onClick={() => setZoom(ph)} aria-label={ph.caption ? `Open photo: ${ph.caption}` : `Open photo ${i + 1}`}
+                          className="relative block text-left bg-[#fffdf7]" initial={false} animate={letter ? { opacity: 1, y: 0, rotate: i % 2 ? 2.4 : -2.4 } : { opacity: 0, y: 24, rotate: 0 }} transition={{ duration: 0.7, delay: letter ? 0.5 + i * 0.15 : 0 }}
+                          style={{ width: '82%', alignSelf: i % 2 ? 'flex-end' : 'flex-start', padding: `${fs * 0.55}px ${fs * 0.55}px ${ph.caption ? fs * 2.3 : fs * 0.55}px`, boxShadow: '0 8px 18px rgba(60,40,10,.28)' }}>
+                          <img src={ph.url} alt={ph.caption || `Memory ${i + 1}`} draggable={false} className="block w-full object-cover bg-[#eadfce]" style={{ aspectRatio: '1 / 1' }} />
+                          {ph.caption && <span className="absolute left-3 right-3 font-hand truncate" style={{ bottom: fs * 0.5, fontSize: fs * 1.25, color: '#5a4026' }}>{ph.caption}</span>}
+                        </motion.button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {wishes.length > 0 && (
+                  <div style={{ marginTop: fs * 1.3 }}>
+                    <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 1.9, color: '#6b4a17' }}>{content.wishesTitle}</p>
+                    <ul style={{ marginTop: fs * 0.4 }}>
+                      {wishes.map((x, i) => (
+                        <li key={i} className="font-['Cormorant_Garamond'] font-medium flex gap-2.5" style={{ fontSize: fs * 1.08, lineHeight: 1.4, marginTop: fs * 0.55 }}>
+                          <span aria-hidden style={{ color: '#9a6f22', flex: 'none', transform: 'translateY(1px)' }}>&#10022;</span><span><RichText text={x} strongClassName="font-bold" /></span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="font-['Cormorant_Garamond'] italic" style={{ fontSize: fs * 1.12, marginTop: fs * 1.4, color: '#5a4026' }}>{content.closing}</p>
+                <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 2.4, color: '#6b4a17' }}>{content.signature}</p>
+                {content.ps && <p className="font-hand" style={{ fontSize: fs * 1.2, marginTop: fs * 0.6, color: '#5a4026' }}>{content.ps}</p>}
+                <Postcard src={`${P}banner_end.webp`} tilt={1.5} fs={fs} on={letter} delay={0.2} top={fs * 1.8} />
+                <button type="button" onClick={() => { scroller.current?.scrollTo({ top: 0 }); intro(); }} className="font-['Cormorant_Garamond'] italic block mx-auto underline underline-offset-4" style={{ marginTop: fs * 1.5, fontSize: fs * 1.05, color: '#6b4a17' }}>Watch the cat bring it again</button>
+
               </div>
-            )}
-            {wishes.length > 0 && (
-              <div style={{ marginTop: fs * 1.3 }}>
-                <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 1.9, color: '#7a5a14' }}>{content.wishesTitle}</p>
-                <ul style={{ marginTop: fs * 0.4 }}>
-                  {wishes.map((x, i) => (
-                    <li key={i} className="font-['Cormorant_Garamond'] font-medium flex gap-2.5" style={{ fontSize: fs * 1.08, lineHeight: 1.4, marginTop: fs * 0.55 }}>
-                      <span aria-hidden style={{ color: '#b98a2c', flex: 'none', transform: 'translateY(1px)' }}>&#10022;</span><span><RichText text={x} strongClassName="font-bold" /></span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <p className="font-['Cormorant_Garamond'] italic" style={{ fontSize: fs * 1.12, marginTop: fs * 1.4, color: '#4a4f6e' }}>{content.closing}</p>
-            <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 2.4, color: '#7a5a14' }}>{content.signature}</p>
-            {content.ps && <p className="font-hand" style={{ fontSize: fs * 1.2, marginTop: fs * 0.6, color: '#4a4f6e' }}>{content.ps}</p>}
-            <Postcard src={`${P}banner_end.webp`} tilt={1.5} fs={fs} on={letter} delay={0.2} top={fs * 1.8} />
-            <button type="button" onClick={() => { scroller.current?.scrollTo({ top: 0 }); intro(); }} className="font-['Cormorant_Garamond'] italic block mx-auto underline underline-offset-4" style={{ marginTop: fs * 1.5, fontSize: fs * 1.05, color: '#7a5a14' }}>Watch the cat bring it again</button>
+            </motion.div>
+            <img src={`${P}scroll_bot.webp`} alt="" draggable={false} className="block w-full relative" style={{ zIndex: 2, maxWidth: 'none' }} />
           </motion.div>
         </div>
       </div>
