@@ -278,7 +278,7 @@ export default function LuckySack({ content }: { content: Content }) {
 
   return (
     <div ref={root} className="relative w-full h-screen h-[100dvh] overflow-hidden select-none" style={{ background: '#1a1008' }}>
-      <img src={`${P}${portrait ? 'room_port' : 'room'}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+      <img src={`${P}${portrait ? 'room_snow_port' : 'room_snow'}.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
       <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, rgba(6,4,2,.45) 0%, rgba(6,4,2,.05) 38%, rgba(0,0,0,0) 60%), radial-gradient(ellipse at 50% 72%, rgba(0,0,0,0) 50%, rgba(3,2,1,.5) 100%)' }} />
       <motion.img src={`${P}sparkle.webp`} alt="" draggable={false} aria-hidden className="absolute pointer-events-none"
         style={{ left: 0, top: -h * 0.04, width: Math.max(w, h * 1.78), height: h * 1.08, maxWidth: 'none', objectFit: 'cover', mixBlendMode: 'screen', zIndex: 1 }}
