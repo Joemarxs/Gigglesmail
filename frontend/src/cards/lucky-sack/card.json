@@ -1,0 +1,165 @@
+{
+  "name": "The Lucky Sack",
+  "category": "new-year",
+  "price": 600,
+  "accent": "#D9A13A",
+  "paper": "#2A1A10",
+  "sortOrder": 11,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A little cat drags in a sack of gold, peeks inside, and fishes out your memories one by one.",
+  "description": "A cosy living room on New Year's night. A ginger cat trots in with a bulging sack on its back and drops it on the floor. Your reader taps the sack to untie it, the cat peers in, and then pulls out your memories one at a time: a photo in a polaroid, tossed onto the floor in a growing pile, with a tap for each. When the last one lands, the cat leaps in a shower of gold coins and fireworks, the greeting lights up and your letter rises with every photo attached.",
+  "objectInk": "#FFE9B8",
+  "opensWith": "tapping the sack the cat brought",
+  "sections": [
+    {
+      "title": "Who is it for?",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Their name",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "year",
+          "label": "The new year",
+          "max": 4,
+          "help": "Shown big after the cat finishes, like 2027."
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint when the sack lands",
+          "max": 40
+        }
+      ]
+    },
+    {
+      "title": "The greeting",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "heading",
+          "label": "Big greeting",
+          "max": 30
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Your message",
+          "itemLabel": "Paragraph",
+          "max": 4,
+          "rows": 4,
+          "help": "$markup"
+        }
+      ]
+    },
+    {
+      "title": "Memories",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "memoriesTitle",
+          "label": "Title above the photos",
+          "max": 50
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "Memories from the year",
+          "max": 6,
+          "help": "Optional. The cat pulls these out one by one in a polaroid (tap for each), then they sit on the letter as little prints. Up to 6, add a short caption to each."
+        }
+      ]
+    },
+    {
+      "title": "Wishes for the year",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "wishesTitle",
+          "label": "Title",
+          "max": 50
+        },
+        {
+          "kind": "textList",
+          "key": "wishes",
+          "label": "Wishes",
+          "itemLabel": "Wish",
+          "max": 6,
+          "rows": 2,
+          "help": "One short wish per line. Up to 6."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing words",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 160
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "year": "2027",
+    "sealHint": "tap the sack to open it",
+    "heading": "Happy New Year",
+    "paragraphs": [
+      "Another year, and I am still so glad you are in mine. Thank you for the laughter, the late-night calls and for always being **exactly** who you are.",
+      "I wrote this to start the year the way I want to spend it: telling you how much you matter to me."
+    ],
+    "wishesTitle": "My wishes for you in 2027",
+    "wishes": [
+      "Mornings that start slowly and end with laughter",
+      "Good news that arrives before you ask for it",
+      "Rest you never have to apologise for",
+      "Every plan you whisper to yourself coming true"
+    ],
+    "closing": "Here's to us, and to everything ahead,",
+    "signature": "Wanjiru",
+    "ps": "P.S. The first dinner of the year is on me.",
+    "memoriesTitle": "A few of my favourite moments",
+    "photos": [
+      {
+        "url": "/pack/lucky-sack/demo1.webp",
+        "caption": "The picnic that never ended"
+      },
+      {
+        "url": "/pack/lucky-sack/demo2.webp",
+        "caption": "Our sunset road trip"
+      },
+      {
+        "url": "/pack/lucky-sack/demo3.webp",
+        "caption": "Rainy day coffee dates"
+      }
+    ]
+  }
+}
