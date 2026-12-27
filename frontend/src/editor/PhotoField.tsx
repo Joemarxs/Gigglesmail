@@ -4,7 +4,7 @@ import { uploadMedia } from '../lib/api';
 import { inputClass } from '../components/ui';
 
 interface Photo { url: string; caption: string }
-
+// 
 export function PhotoField({ value, onChange, max }: { value: Photo[]; onChange: (v: Photo[]) => void; max: number }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
