@@ -182,8 +182,8 @@ export default function LuckySack({ content }: { content: Content }) {
     ensureAudio(); jingle(3, 0.05);
     idxRef.current = i + 1; setRound(i + 1);
     burst(w / 2, ground - holdH * 0.3, u * 0.5);
-    if (i + 1 < photosRef.current.length) { setStage('peek'); busy.current = false; later(() => getMemory(), 250); }
-    else later(() => finish(), 450);
+    if (i + 1 < photosRef.current.length) { setStage('peek'); busy.current = false; later(() => getMemory(), 20); }
+    else later(() => finish(), 150);
   };
 
   const getMemory = () => {
@@ -191,10 +191,9 @@ export default function LuckySack({ content }: { content: Content }) {
     busy.current = true; ensureAudio();
     setStage('dive'); jingle(6, 0.06); buzz(20);
     burst(ax, mouthY, u * 0.9);
-    later(() => { jingle(4, 0.05); burst(ax, mouthY, u * 0.9); }, 330);
-    later(() => { setStage('hold'); busy.current = false; burst(w / 2, ground - holdH * 0.6, u * 0.7); jingle(3, 0.05); buzz(15); }, 700);
+    later(() => { setStage('hold'); busy.current = false; burst(w / 2, ground - holdH * 0.6, u * 0.7); jingle(3, 0.05); buzz(10); }, 170);
     const mine = idxRef.current;
-    later(() => { if (stageRef.current === 'hold' && idxRef.current === mine) flyAway(); }, 700 + 1450);
+    later(() => { if (stageRef.current === 'hold' && idxRef.current === mine) flyAway(); }, 170 + 270);
   };
 
   const openSack = () => {
@@ -205,7 +204,7 @@ export default function LuckySack({ content }: { content: Content }) {
     later(() => setStage('look'), 450);
     later(() => {
       burst(ax, mouthY, u * 0.8);
-      if (photosRef.current.length > 0) { setStage('peek'); busy.current = false; later(() => getMemory(), 200); } else finish();
+      if (photosRef.current.length > 0) { setStage('peek'); busy.current = false; later(() => getMemory(), 20); } else finish();
     }, 1500);
   };
 
@@ -297,11 +296,11 @@ export default function LuckySack({ content }: { content: Content }) {
         animate={show('open') ? { opacity: 1, scale: [1, 1.04, 1] } : show('after') ? { opacity: 1 } : { opacity: 0 }} />
       <Pose name="look" box={pl('look')} on={show('look')} z={5} animate={show('look') ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }} />
       <Pose name="peek" box={pl('peek')} on={show('peek')} z={5} animate={show('peek') ? { opacity: 1, y: [0, -3, 0] } : { opacity: 0 }} bob />
-      <Pose name="dive" box={pl('dive')} on={show('dive')} z={5} animate={show('dive') ? { opacity: 1, rotate: [-3, 3, -3, 3, -1, 0] } : { opacity: 0 }} wobble />
+      <Pose name="dive" box={pl('dive')} on={show('dive')} z={5} animate={show('dive') ? { opacity: 1, rotate: [-3, 3, -3, 3, 0] } : { opacity: 0 }} wobble />
 
       {/* 3. The cat holds up a memory in a polaroid */}
       <motion.div className="absolute pointer-events-none" style={{ left: holdL, top: holdT, width: holdW, height: holdH, zIndex: 5, transformOrigin: '50% 100%' }}
-        initial={false} animate={show('hold') ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.94, y: 8 }} transition={{ duration: show('hold') ? 0.4 : 0.15, ease: 'easeOut' }}>
+        initial={false} animate={show('hold') ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.94, y: 8 }} transition={{ duration: show('hold') ? 0.08 : 0.05, ease: 'easeOut' }}>
         <img src={`${P}hold.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full" style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.4))' }} />
         {photos[round] && (
           <div className="absolute inset-0" style={{ WebkitMaskImage: `url(${P}hold_mask.png)`, maskImage: `url(${P}hold_mask.png)`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }}>
@@ -327,7 +326,7 @@ export default function LuckySack({ content }: { content: Content }) {
         return (
           <motion.button key={i} type="button" aria-label={ph.caption ? `Open photo: ${ph.caption}` : `Open memory ${i + 1}`} onClick={() => setZoom(ph)}
             className="absolute bg-[#fffdf7] block" style={{ left: tx - S / 2, top: ty - S * 0.57, width: S, padding: `${S * 0.06}px ${S * 0.06}px ${S * 0.2}px`, zIndex: 6, boxShadow: '0 8px 18px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.12)', touchAction: 'manipulation' }}
-            initial={{ x: sx0 - tx, y: sy0 - ty, scale: st, rotate: WIN.ang, opacity: 1 }} animate={{ x: 0, y: 0, scale: 1, rotate: pos.r }} transition={{ type: 'spring', stiffness: 120, damping: 14, mass: 0.9 }}>
+            initial={{ x: sx0 - tx, y: sy0 - ty, scale: st, rotate: WIN.ang, opacity: 1 }} animate={{ x: 0, y: 0, scale: 1, rotate: pos.r }} transition={{ type: 'spring', stiffness: 520, damping: 28, mass: 0.6 }}>
             <span aria-hidden className="absolute" style={{ left: '50%', top: -S * 0.07, width: S * 0.36, height: S * 0.13, transform: 'translateX(-50%) rotate(-3deg)', background: 'rgba(244,205,150,.8)', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }} />
             <img src={ph.url} alt={ph.caption || `Memory ${i + 1}`} draggable={false} className="block w-full object-cover bg-[#eadfce]" style={{ aspectRatio: '1 / 1' }} />
           </motion.button>
@@ -420,7 +419,7 @@ function Pose({ name, box, on, z, animate, pulse, bob, wobble, drop }: {
       initial={drop ? { opacity: 0, y: -box.height * 0.12, scaleY: 1.08 } : false}
       animate={on && (pulse || bob) ? { ...animate, ...repeat } : animate}
       transition={on && (pulse || bob) ? { scale: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.2 }, y: { duration: drop ? 0.45 : 1.4, ease: 'easeOut', repeat: bob ? Infinity : 0 } }
-        : wobble ? { rotate: { duration: 1.0, ease: 'easeInOut' }, opacity: { duration: 0.15 } } : { duration: 0.25 }} />
+        : wobble ? { rotate: { duration: 0.17, ease: 'easeInOut' }, opacity: { duration: 0.05 } } : { duration: 0.25 }} />
   );
 }
 
