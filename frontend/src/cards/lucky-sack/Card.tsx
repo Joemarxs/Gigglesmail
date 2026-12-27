@@ -58,6 +58,8 @@ export default function LuckySack({ content }: { content: Content }) {
   const timers = useRef<number[]>([]);
   const idc = useRef(0);
   const touched = useRef(false);
+  const clothRef = useRef<HTMLDivElement>(null);
+  const endRodRef = useRef<HTMLImageElement>(null);
   const actx = useRef<AudioContext | null>(null);
   const stageRef = useRef<Stage>('walk');
   const idxRef = useRef(0);
@@ -178,7 +180,6 @@ export default function LuckySack({ content }: { content: Content }) {
     burst(w / 2, h * 0.5, u * 0.9);
     later(() => setLetter(true), 350);
     later(() => scroller.current?.scrollTo({ top: Math.round(h * 0.84), behavior: 'smooth' }), 900);
-    later(() => scroller.current?.scrollTo({ top: Math.round(h * 0.84), behavior: 'smooth' }), 1900);
   };
 
   const flyAway = () => {
@@ -222,6 +223,23 @@ export default function LuckySack({ content }: { content: Content }) {
     else if (s === 'scroll') unwrap();
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } };
+
+  // The cloth rolls out as the reader scrolls: only the part above the bottom edge of the screen is shown, with the rolled end riding along
+  const unrollToScroll = useCallback(() => {
+    const el = scroller.current, cloth = clothRef.current, rod = endRodRef.current;
+    if (!el || !cloth || !rod) return;
+    const full = cloth.offsetHeight;
+    const top = cloth.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    const reveal = Math.max(0, Math.min(full, el.clientHeight - top - rod.offsetHeight * 0.95));
+    cloth.style.clipPath = `inset(0 0 ${full - reveal}px 0)`;
+    rod.style.transform = `translateY(${reveal}px)`;
+  }, []);
+  useEffect(() => {
+    unrollToScroll();
+    const c = clothRef.current; if (!c) return;
+    const ro = new ResizeObserver(unrollToScroll); ro.observe(c);
+    return () => ro.disconnect();
+  }, [unrollToScroll, letter, size]);
 
   // Fireworks keep going in the window while the sky is on screen
   useEffect(() => {
@@ -367,7 +385,7 @@ export default function LuckySack({ content }: { content: Content }) {
 
       {/* Greeting, then the letter */}
       <div ref={scroller} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ zIndex: 10, scrollbarWidth: 'none', overscrollBehavior: 'contain', pointerEvents: letter ? 'auto' : 'none' }}
-        onTouchStart={() => { touched.current = true; }} onWheel={() => { touched.current = true; }}>
+        onScroll={unrollToScroll} onTouchStart={() => { touched.current = true; }} onWheel={() => { touched.current = true; }}>
         <div className="relative flex flex-col items-center text-center" style={{ height: h, paddingTop: h * 0.1 }}>
           <motion.div initial={false} animate={hero ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 14, scale: 0.94 }} transition={{ duration: 1.0, ease: [0.2, 0.7, 0.2, 1] }} style={{ filter: 'drop-shadow(0 4px 20px rgba(0,0,0,.75))' }}>
             <p className="font-bubblegum leading-none" style={{ fontSize: Math.max(32, Math.min(74, hs / 8.8)), whiteSpace: 'nowrap', backgroundImage: GOLD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', padding: '0 .1em' }}>{content.heading}</p>
@@ -377,10 +395,9 @@ export default function LuckySack({ content }: { content: Content }) {
         </div>
 
         <div className="flex justify-center" style={{ padding: '0 0 48px' }}>
-          <motion.div initial={false} animate={letter ? { opacity: 1 } : { opacity: 0 }} transition={{ duration: 0.3 }} style={{ width: Sw, filter: 'drop-shadow(0 18px 26px rgba(0,0,0,.55))' }}>
+          <motion.div initial={false} animate={letter ? { opacity: 1 } : { opacity: 0 }} transition={{ duration: 0.3 }} style={{ position: 'relative', width: Sw, filter: 'drop-shadow(0 18px 26px rgba(0,0,0,.55))' }}>
             <img src={`${P}scroll_top.webp`} alt="" draggable={false} className="block w-full relative" style={{ zIndex: 2, maxWidth: 'none' }} />
-            <motion.div initial={false} animate={letter ? { height: 'auto' } : { height: 0 }} transition={{ duration: 2.2, ease: [0.3, 0.1, 0.25, 1] }}
-              style={{ overflow: 'hidden', marginTop: -Sw * SCROLL.rodAspect * 0.04, marginBottom: -Sw * SCROLL.rodAspect * 0.04, backgroundImage: `url(${P}cloth_tile.webp)`, backgroundSize: '100% auto', backgroundRepeat: 'repeat-y' }}>
+            <div ref={clothRef} style={{ position: 'relative', marginTop: -Sw * SCROLL.rodAspect * 0.04, backgroundImage: `url(${P}cloth_tile.webp)`, backgroundSize: '100% auto', backgroundRepeat: 'repeat-y', clipPath: 'inset(0 0 100% 0)' }}>
               <div style={{ padding: `${Sw * 0.07}px ${Sw * 0.14}px ${Sw * 0.08}px`, color: '#3a2714', textAlign: 'left', minHeight: Sw * 0.9 }}>
 <p className="font-['Great_Vibes'] leading-tight" style={{ fontSize: fs * 2.3, color: '#6b4a17' }}>Dear {content.recipient || 'friend'},</p>
                 <Postcard src={`${P}banner_top.webp`} tilt={-1.6} fs={fs} on={letter} delay={0.35} />
@@ -421,8 +438,9 @@ export default function LuckySack({ content }: { content: Content }) {
                 <button type="button" onClick={() => { scroller.current?.scrollTo({ top: 0 }); intro(); }} className="font-['Cormorant_Garamond'] italic block mx-auto underline underline-offset-4" style={{ marginTop: fs * 1.5, fontSize: fs * 1.05, color: '#6b4a17' }}>Watch the cat bring it again</button>
 
               </div>
-            </motion.div>
-            <img src={`${P}scroll_bot.webp`} alt="" draggable={false} className="block w-full relative" style={{ zIndex: 2, maxWidth: 'none' }} />
+            </div>
+            <div style={{ height: Sw * SCROLL.rodAspect * 0.96 }} />
+            <img ref={endRodRef} src={`${P}scroll_bot.webp`} alt="" draggable={false} className="block absolute left-0 w-full" style={{ zIndex: 2, maxWidth: 'none', top: Sw * SCROLL.rodAspect * 0.96, marginTop: -Sw * SCROLL.rodAspect * 0.04, transform: 'translateY(0px)' }} />
           </motion.div>
         </div>
       </div>
