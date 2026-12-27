@@ -1,0 +1,161 @@
+{
+  "name": "New Year Kitten",
+  "category": "new-year",
+  "price": 600,
+  "accent": "#E9B766",
+  "paper": "#0E1430",
+  "sortOrder": 9,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A starry gift box, a tiny kitten in a party hat, confetti and fireworks. Impossible not to smile.",
+  "description": "A navy gift box with a gold bow sits on a cosy rug by a snowy window while fireworks glow outside. Tap the bow: the box wiggles, the lid flies off and a tiny kitten in a party hat pops out into a shower of confetti, hearts and golden fireworks. Then Happy New Year lights up the sky and a gold-bordered letter rises up with your message, your photo memories as little prints, and your wishes for the year.",
+  "objectInk": "#FFE9B8",
+  "opensWith": "tapping the gold bow",
+  "sections": [
+    {
+      "title": "Who is it for?",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "recipient",
+          "label": "Their name",
+          "max": 40,
+          "renames": true,
+          "help": "When you finish typing, the name is updated everywhere in the card."
+        },
+        {
+          "kind": "text",
+          "key": "sender",
+          "label": "From",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "year",
+          "label": "The new year",
+          "max": 4,
+          "help": "Shown big in the sky after the confetti, like 2027."
+        },
+        {
+          "kind": "text",
+          "key": "sealHint",
+          "label": "Hint before opening",
+          "max": 50
+        }
+      ]
+    },
+    {
+      "title": "The greeting",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "heading",
+          "label": "Big greeting",
+          "max": 30
+        },
+        {
+          "kind": "textList",
+          "key": "paragraphs",
+          "label": "Your message",
+          "itemLabel": "Paragraph",
+          "max": 4,
+          "rows": 4,
+          "help": "$markup"
+        }
+      ]
+    },
+    {
+      "title": "Memories",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "memoriesTitle",
+          "label": "Title above the photos",
+          "max": 50
+        },
+        {
+          "kind": "photos",
+          "key": "photos",
+          "label": "Memories from the year",
+          "max": 6,
+          "help": "Optional. They appear as little prints on the letter, and tapping one opens it big. Add a short caption under each. Hidden when empty."
+        }
+      ]
+    },
+    {
+      "title": "Wishes for the year",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "wishesTitle",
+          "label": "Title",
+          "max": 50
+        },
+        {
+          "kind": "textList",
+          "key": "wishes",
+          "label": "Wishes",
+          "itemLabel": "Wish",
+          "max": 6,
+          "rows": 2,
+          "help": "One short wish per line. Up to 6."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "fields": [
+        {
+          "kind": "text",
+          "key": "closing",
+          "label": "Closing words",
+          "max": 60
+        },
+        {
+          "kind": "text",
+          "key": "signature",
+          "label": "Signed",
+          "max": 40
+        },
+        {
+          "kind": "text",
+          "key": "ps",
+          "label": "P.S. (optional)",
+          "max": 160
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "year": "2027",
+    "sealHint": "tap the bow to open",
+    "heading": "Happy New Year",
+    "paragraphs": [
+      "Another year, and I am still so glad you are in mine. Thank you for the laughter, the late-night calls and for always being **exactly** who you are.",
+      "I wrote this to start the year the way I want to spend it: telling you how much you matter to me."
+    ],
+    "wishesTitle": "My wishes for you in 2027",
+    "wishes": [
+      "Mornings that start slowly and end with laughter",
+      "Good news that arrives before you ask for it",
+      "Rest you never have to apologise for",
+      "Every plan you whisper to yourself coming true"
+    ],
+    "closing": "Here's to us, and to everything ahead,",
+    "signature": "Wanjiru",
+    "ps": "P.S. The first dinner of the year is on me.",
+    "memoriesTitle": "A few of my favourite moments",
+    "photos": [
+      {
+        "url": "/pack/new-year-kitten/demo1.webp",
+        "caption": "Our cosiest night"
+      },
+      {
+        "url": "/pack/new-year-kitten/demo2.webp",
+        "caption": "Wide-eyed and wishing"
+      }
+    ]
+  }
+}
