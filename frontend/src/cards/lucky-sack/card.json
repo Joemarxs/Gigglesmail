@@ -7,8 +7,8 @@
   "sortOrder": 11,
   "isNew": true,
   "supportsPhotos": true,
-  "tagline": "A little cat drags in a sack of gold, peeks inside, and fishes out your memories one by one.",
-  "description": "A cosy living room on New Year's night. A ginger cat trots in with a bulging sack on its back and drops it on the floor. Your reader taps the sack to untie it, the cat peers in, and then pulls out your memories one at a time: a photo in a polaroid, tossed onto the floor in a growing pile, with a tap for each. When the last one lands, the cat leaps in a shower of gold coins and fireworks, the greeting lights up and your letter rises with every photo attached.",
+  "tagline": "Tap the sack once and a little cat fishes out your memories one by one.",
+  "description": "A cosy living room on New Year's night. A ginger cat trots in with a bulging sack on its back and drops it on the floor. Your reader taps the sack once to untie it, the cat peers in, and then pulls out your memories one at a time on its own: each photo in a polaroid, tossed onto the floor in a growing pile (a tap just speeds it up). When the last one lands, the cat leaps in a shower of gold coins and fireworks, the greeting lights up and your letter rises with every photo attached.",
   "objectInk": "#FFE9B8",
   "opensWith": "tapping the sack the cat brought",
   "sections": [
@@ -78,7 +78,7 @@
           "key": "photos",
           "label": "Memories from the year",
           "max": 6,
-          "help": "Optional. The cat pulls these out one by one in a polaroid (tap for each), then they sit on the letter as little prints. Up to 6, add a short caption to each."
+          "help": "Optional. The cat pulls these out one by one in a polaroid, all by itself after the first tap. Up to 6, add a short caption to each."
         }
       ]
     },

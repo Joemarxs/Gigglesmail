@@ -44,10 +44,10 @@ const SHOW: Ev[] = [
   { t: 3900, k: 'pink', x: 0.5, y: 0.22, s: 1.2, d: 1 },
 ];
 const AMBIENT: Kind[] = ['gold', 'pink', 'gold', 'pink'];
-/** Where each memory print lands on the floor (fractions of the screen) */
+/** Where each memory print lands: f is across the pile zone (0 to 1), row 0 is the front edge of the floor, row 1 is beside the sack */
 const PILE = [
-  { x: 0.17, y: 0.925, r: -9 }, { x: 0.83, y: 0.925, r: 7 }, { x: 0.37, y: 0.95, r: 5 },
-  { x: 0.63, y: 0.95, r: -6 }, { x: 0.25, y: 0.9, r: 10 }, { x: 0.76, y: 0.9, r: -10 },
+  { f: 0.16, row: 0, r: -8 }, { f: 0.84, row: 0, r: 7 }, { f: 0.0, row: 1, r: 6 },
+  { f: 1.0, row: 1, r: -6 }, { f: 0.38, row: 0, r: 4 }, { f: 0.62, row: 0, r: -4 },
 ];
 
 export default function LuckySack({ content }: { content: Content }) {
@@ -182,7 +182,7 @@ export default function LuckySack({ content }: { content: Content }) {
     ensureAudio(); jingle(3, 0.05);
     idxRef.current = i + 1; setRound(i + 1);
     burst(w / 2, ground - holdH * 0.3, u * 0.5);
-    if (i + 1 < photosRef.current.length) { setStage('peek'); busy.current = false; }
+    if (i + 1 < photosRef.current.length) { setStage('peek'); busy.current = false; later(() => getMemory(), 1000); }
     else later(() => finish(), 900);
   };
 
@@ -193,7 +193,8 @@ export default function LuckySack({ content }: { content: Content }) {
     burst(ax, mouthY, u * 0.9);
     later(() => { jingle(4, 0.05); burst(ax, mouthY, u * 0.9); }, 550);
     later(() => { setStage('hold'); busy.current = false; burst(w / 2, ground - holdH * 0.6, u * 0.7); jingle(3, 0.05); buzz(15); }, 1150);
-    later(() => { if (stageRef.current === 'hold' && idxRef.current === round) flyAway(); }, 1150 + 3200);
+    const mine = idxRef.current;
+    later(() => { if (stageRef.current === 'hold' && idxRef.current === mine) flyAway(); }, 1150 + 2700);
   };
 
   const openSack = () => {
@@ -204,7 +205,7 @@ export default function LuckySack({ content }: { content: Content }) {
     later(() => setStage('look'), 700);
     later(() => {
       burst(ax, mouthY, u * 0.8);
-      if (photosRef.current.length > 0) { setStage('peek'); busy.current = false; } else finish();
+      if (photosRef.current.length > 0) { setStage('peek'); busy.current = false; later(() => getMemory(), 900); } else finish();
     }, 2300);
   };
 
@@ -236,7 +237,7 @@ export default function LuckySack({ content }: { content: Content }) {
   if (stage === 'walk') title = `somebody has a delivery for you, ${name}`;
   else if (stage === 'closed') title = content.sealHint || 'tap the sack to open it';
   else if (stage === 'open' || stage === 'look') title = 'what is in there?';
-  else if (stage === 'peek') title = round === 0 ? 'tap the cat' : 'tap for the next one';
+  else if (stage === 'peek') title = round === 0 ? 'found something!' : 'and another one…';
   else if (stage === 'dive') title = 'rummaging…';
   else if (stage === 'hold') title = photos[round]?.caption || 'a memory for you';
   const hs = Math.min(w, h * 0.62);
@@ -245,7 +246,7 @@ export default function LuckySack({ content }: { content: Content }) {
   const paragraphs = (content.paragraphs || []).filter(Boolean);
   const wishes = (content.wishes || []).filter(Boolean);
   const yearText = content.year || '';
-  const aria = stage === 'closed' ? 'Tap the sack to open it' : stage === 'peek' ? 'Tap the cat to get the next memory' : stage === 'hold' ? 'Tap to put the memory on the floor' : 'Lucky sack card';
+  const aria = stage === 'closed' ? 'Tap the sack to open it' : stage === 'peek' ? 'Skip ahead to the next memory' : stage === 'hold' ? 'Skip ahead' : 'Lucky sack card';
 
   const show = (s: Stage) => stage === s;
   const pl = (k: 'closed' | 'open' | 'look' | 'peek' | 'dive') => lay(k);
@@ -317,13 +318,17 @@ export default function LuckySack({ content }: { content: Content }) {
 
       {/* The memories land on the floor; tap one to see it big */}
       {pile.map((i) => {
-        const pos = PILE[i % PILE.length], S = u * 0.3, tx = pos.x * w, ty = pos.y * h;
+        const pos = PILE[i % PILE.length], S = Math.min(u * 0.34, h * 0.15);
+        const zone = Math.min(w, u * 1.45);
+        const tx = Math.max(S / 2 + 6, Math.min(w - S / 2 - 6, w / 2 + (pos.f - 0.5) * zone));
+        const ty = pos.row === 0 ? h * 0.955 - S * 0.57 : ground - S * 0.1;
         const sx0 = holdL + WIN.cx * holdW, sy0 = holdT + WIN.cy * holdH, st = (WIN.w * holdW) / (S * 0.88);
         const ph = photos[i]; if (!ph) return null;
         return (
           <motion.button key={i} type="button" aria-label={ph.caption ? `Open photo: ${ph.caption}` : `Open memory ${i + 1}`} onClick={() => setZoom(ph)}
-            className="absolute bg-[#fffdf7] block" style={{ left: tx - S / 2, top: ty - S * 0.6, width: S, padding: `${S * 0.06}px ${S * 0.06}px ${S * 0.2}px`, zIndex: 6, boxShadow: '0 6px 14px rgba(0,0,0,.5)', touchAction: 'manipulation' }}
-            initial={{ x: sx0 - tx, y: sy0 - ty + S * 0.1, scale: st, rotate: WIN.ang, opacity: 1 }} animate={{ x: 0, y: 0, scale: 1, rotate: pos.r }} transition={{ type: 'spring', stiffness: 120, damping: 14, mass: 0.9 }}>
+            className="absolute bg-[#fffdf7] block" style={{ left: tx - S / 2, top: ty - S * 0.57, width: S, padding: `${S * 0.06}px ${S * 0.06}px ${S * 0.2}px`, zIndex: 6, boxShadow: '0 8px 18px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.12)', touchAction: 'manipulation' }}
+            initial={{ x: sx0 - tx, y: sy0 - ty, scale: st, rotate: WIN.ang, opacity: 1 }} animate={{ x: 0, y: 0, scale: 1, rotate: pos.r }} transition={{ type: 'spring', stiffness: 120, damping: 14, mass: 0.9 }}>
+            <span aria-hidden className="absolute" style={{ left: '50%', top: -S * 0.07, width: S * 0.36, height: S * 0.13, transform: 'translateX(-50%) rotate(-3deg)', background: 'rgba(244,205,150,.8)', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }} />
             <img src={ph.url} alt={ph.caption || `Memory ${i + 1}`} draggable={false} className="block w-full object-cover bg-[#eadfce]" style={{ aspectRatio: '1 / 1' }} />
           </motion.button>
         );
