@@ -1,0 +1,95 @@
+{
+  "name": "The Time Turner",
+  "category": "new-year",
+  "price": 700,
+  "accent": "#C9A24A",
+  "paper": "#1E140C",
+  "sortOrder": 12,
+  "isNew": true,
+  "supportsPhotos": true,
+  "tagline": "A golden pocket watch spins back through the months and every memory pops out of the dial.",
+  "description": "An antique gold pocket watch hangs in a candlelit study. Your reader taps the crown and the hands spin backwards: calendar pages tear off, a golden tunnel opens, and the month and year count down on the watch. Every memory you dated pops out of the dial in a polaroid, and the more memories you add, the faster it spins. When it reaches the oldest one, a small brown paper card tied with a burgundy ribbon drops out. One tap unties it and your letter is written on it, with every memory laid out in order.",
+  "objectInk": "#F3DDA0",
+  "opensWith": "tapping the crown of the watch",
+  "sections": [
+    {
+      "title": "Who is it for?",
+      "fields": [
+        { "kind": "text", "key": "recipient", "label": "Their name", "max": 40, "renames": true, "help": "When you finish typing, the name is updated everywhere in the card." },
+        { "kind": "text", "key": "sender", "label": "From", "max": 40 },
+        { "kind": "text", "key": "sealHint", "label": "Hint under the watch", "max": 50 }
+      ]
+    },
+    {
+      "title": "Memories in time",
+      "fields": [
+        {
+          "kind": "select", "key": "fromMonth", "label": "The watch starts at (month)",
+          "options": [
+            { "value": "1", "label": "January" }, { "value": "2", "label": "February" }, { "value": "3", "label": "March" },
+            { "value": "4", "label": "April" }, { "value": "5", "label": "May" }, { "value": "6", "label": "June" },
+            { "value": "7", "label": "July" }, { "value": "8", "label": "August" }, { "value": "9", "label": "September" },
+            { "value": "10", "label": "October" }, { "value": "11", "label": "November" }, { "value": "12", "label": "December" }
+          ]
+        },
+        { "kind": "text", "key": "fromYear", "label": "The watch starts at (year)", "max": 4, "help": "Usually today. The hands spin back from here to your oldest memory." },
+        { "kind": "photos", "key": "photos", "label": "Your memories", "max": 12, "dated": true, "help": "Pick the month and year of each memory. The watch stops at each one on the way back, and the more memories you add, the faster it spins. Up to 12." },
+        { "kind": "text", "key": "memoriesTitle", "label": "Title above the memories in the letter", "max": 50 }
+      ]
+    },
+    {
+      "title": "The letter",
+      "fields": [
+        { "kind": "text", "key": "heading", "label": "Heading", "max": 40 },
+        { "kind": "textList", "key": "paragraphs", "label": "Your message", "itemLabel": "Paragraph", "max": 4, "rows": 4, "help": "$markup" }
+      ]
+    },
+    {
+      "title": "Wishes",
+      "fields": [
+        { "kind": "text", "key": "wishesTitle", "label": "Title", "max": 50 },
+        { "kind": "textList", "key": "wishes", "label": "Wishes", "itemLabel": "Wish", "max": 6, "rows": 2, "help": "One short wish per line. Up to 6." }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "fields": [
+        { "kind": "text", "key": "closing", "label": "Closing words", "max": 60 },
+        { "kind": "text", "key": "signature", "label": "Signed", "max": 40 },
+        { "kind": "text", "key": "ps", "label": "P.S. (optional)", "max": 160 }
+      ]
+    }
+  ],
+  "demo": {
+    "recipient": "Amani",
+    "sender": "Wanjiru",
+    "sealHint": "tap the crown to turn back time",
+    "fromMonth": "12",
+    "fromYear": "2026",
+    "photos": [
+      { "url": "/pack/time-turner/demo_tree.webp", "caption": "Decorating the tree", "month": "12", "year": "2026" },
+      { "url": "/pack/time-turner/demo3.webp", "caption": "Rainy day coffee dates", "month": "10", "year": "2026" },
+      { "url": "/pack/time-turner/demo2.webp", "caption": "Our sunset road trip", "month": "8", "year": "2026" },
+      { "url": "/pack/time-turner/demo_beach.webp", "caption": "Golden hour by the sea", "month": "7", "year": "2026" },
+      { "url": "/pack/time-turner/demo1.webp", "caption": "The picnic that never ended", "month": "6", "year": "2026" },
+      { "url": "/pack/time-turner/demo_grad.webp", "caption": "The proudest day", "month": "5", "year": "2026" },
+      { "url": "/pack/time-turner/demo_hike.webp", "caption": "Hiking higher", "month": "3", "year": "2026" },
+      { "url": "/pack/time-turner/demo_bday.webp", "caption": "Candles and cake", "month": "1", "year": "2026" }
+    ],
+    "memoriesTitle": "The moments that made the year",
+    "heading": "A year of us",
+    "paragraphs": [
+      "I turned the clock all the way back to January just to look at how far we have come. Every one of these moments has you in it, and that is exactly why they are my favourites.",
+      "Thank you for the laughter, the late-night calls and for always being **exactly** who you are."
+    ],
+    "wishesTitle": "My wishes for you in 2027",
+    "wishes": [
+      "Mornings that start slowly and end with laughter",
+      "Good news that arrives before you ask for it",
+      "Rest you never have to apologise for"
+    ],
+    "closing": "Here's to us, and to everything ahead,",
+    "signature": "Wanjiru",
+    "ps": "P.S. The first dinner of the year is on me."
+  }
+}
