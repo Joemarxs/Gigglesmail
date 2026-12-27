@@ -182,8 +182,8 @@ export default function LuckySack({ content }: { content: Content }) {
     ensureAudio(); jingle(3, 0.05);
     idxRef.current = i + 1; setRound(i + 1);
     burst(w / 2, ground - holdH * 0.3, u * 0.5);
-    if (i + 1 < photosRef.current.length) { setStage('peek'); busy.current = false; later(() => getMemory(), 1000); }
-    else later(() => finish(), 900);
+    if (i + 1 < photosRef.current.length) { setStage('peek'); busy.current = false; later(() => getMemory(), 250); }
+    else later(() => finish(), 450);
   };
 
   const getMemory = () => {
@@ -191,10 +191,10 @@ export default function LuckySack({ content }: { content: Content }) {
     busy.current = true; ensureAudio();
     setStage('dive'); jingle(6, 0.06); buzz(20);
     burst(ax, mouthY, u * 0.9);
-    later(() => { jingle(4, 0.05); burst(ax, mouthY, u * 0.9); }, 550);
-    later(() => { setStage('hold'); busy.current = false; burst(w / 2, ground - holdH * 0.6, u * 0.7); jingle(3, 0.05); buzz(15); }, 1150);
+    later(() => { jingle(4, 0.05); burst(ax, mouthY, u * 0.9); }, 330);
+    later(() => { setStage('hold'); busy.current = false; burst(w / 2, ground - holdH * 0.6, u * 0.7); jingle(3, 0.05); buzz(15); }, 700);
     const mine = idxRef.current;
-    later(() => { if (stageRef.current === 'hold' && idxRef.current === mine) flyAway(); }, 1150 + 2700);
+    later(() => { if (stageRef.current === 'hold' && idxRef.current === mine) flyAway(); }, 700 + 1450);
   };
 
   const openSack = () => {
@@ -202,11 +202,11 @@ export default function LuckySack({ content }: { content: Content }) {
     busy.current = true; ensureAudio(); audio.start();
     setStage('open'); jingle(8, 0.08); buzz([20, 30, 20]);
     burst(ax, mouthY, u * 1.1);
-    later(() => setStage('look'), 700);
+    later(() => setStage('look'), 450);
     later(() => {
       burst(ax, mouthY, u * 0.8);
-      if (photosRef.current.length > 0) { setStage('peek'); busy.current = false; later(() => getMemory(), 900); } else finish();
-    }, 2300);
+      if (photosRef.current.length > 0) { setStage('peek'); busy.current = false; later(() => getMemory(), 200); } else finish();
+    }, 1500);
   };
 
   const onTap = () => {
